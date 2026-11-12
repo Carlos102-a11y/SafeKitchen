@@ -31,6 +31,8 @@ import {
   AlertTriangle,
   ArrowRight,
   Activity,
+  Users,
+  CalendarClock,
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -40,6 +42,15 @@ import Badge from "../components/ui/Badge";
 
 import { gerarPDF } from "../utils/pdf";
 import { supabase } from "../lib/supabase";
+import { listarAfastamentos } from "../services/afastamentosService";
+import { listarFuncionarios } from "../services/funcionariosService";
+import {
+  listarDocumentos,
+  listarRevisoes,
+} from "../services/ltcatService";
+import { listarPeriodos } from "../services/pppService";
+import { hojeISO, somarDias } from "../utils/datas";
+
 
 import type { PgrItem } from "../models/Pgr";
 
@@ -105,6 +116,16 @@ interface AcidenteItem {
     | "Crítica";
 
   afastamento?: boolean;
+}
+
+interface ResumoSaude {
+  emAndamento: number;
+  retornosPrevistos: number;
+  previsaoVencida: number;
+  revisoesPendentes: number;
+  documentosSemVigente: number;
+  ativosSemHistorico: number;
+  cadastrosIncompletos: number;
 }
 
 const coresRisco: Record<
@@ -406,6 +427,117 @@ export default function Dashboard() {
     }
 
     void carregarDashboard();
+
+    return () => {
+      componenteAtivo = false;
+    };
+  }, []);
+
+  const [
+    resumoSaude,
+    setResumoSaude,
+  ] = useState<ResumoSaude | null>(null);
+
+  const [
+    erroSaude,
+    setErroSaude,
+  ] = useState(false);
+
+  useEffect(() => {
+    let componenteAtivo = true;
+
+    async function carregarSaude() {
+      const [
+        resAfastamentos,
+        resFuncionarios,
+        resDocumentos,
+        resRevisoes,
+        resPeriodos,
+      ] = await Promise.all([
+        listarAfastamentos(),
+        listarFuncionarios(),
+        listarDocumentos(),
+        listarRevisoes(),
+        listarPeriodos(),
+      ]);
+
+      if (!componenteAtivo) {
+        return;
+      }
+
+      if (
+        !resAfastamentos.data ||
+        !resFuncionarios.data ||
+        !resDocumentos.data ||
+        !resRevisoes.data ||
+        !resPeriodos.data
+      ) {
+        setResumoSaude(null);
+        setErroSaude(true);
+        return;
+      }
+
+      const afastamentosSaude = resAfastamentos.data;
+      const funcionariosSaude = resFuncionarios.data;
+      const documentosSaude = resDocumentos.data;
+      const revisoesSaude = resRevisoes.data;
+      const periodosSaude = resPeriodos.data;
+
+      const hoje = hojeISO();
+      const limite = somarDias(hoje, 30);
+
+      const emAndamento = afastamentosSaude.filter(
+        (item) => item.situacao === "em_andamento"
+      );
+
+      const ativos = funcionariosSaude.filter(
+        (item) => item.situacao === "ativo"
+      );
+
+      setResumoSaude({
+        emAndamento: emAndamento.length,
+
+        retornosPrevistos: emAndamento.filter(
+          (item) =>
+            item.previsaoRetorno !== "" &&
+            item.previsaoRetorno >= hoje &&
+            item.previsaoRetorno <= limite
+        ).length,
+
+        previsaoVencida: emAndamento.filter(
+          (item) =>
+            item.previsaoRetorno !== "" && item.previsaoRetorno < hoje
+        ).length,
+
+        revisoesPendentes: revisoesSaude.filter(
+          (item) => item.situacao === "pendente_revisao"
+        ).length,
+
+        documentosSemVigente: documentosSaude.filter(
+          (documento) =>
+            !revisoesSaude.some(
+              (revisao) =>
+                revisao.documentoId === documento.id &&
+                revisao.situacao === "vigente"
+            )
+        ).length,
+
+        ativosSemHistorico: ativos.filter(
+          (funcionario) =>
+            !periodosSaude.some(
+              (periodo) => periodo.funcionarioId === funcionario.id
+            )
+        ).length,
+
+        cadastrosIncompletos: ativos.filter(
+          (funcionario) => !funcionario.setor || !funcionario.funcao
+        ).length,
+      });
+
+      setErroSaude(false);
+    }
+
+    void carregarSaude();
 
     return () => {
       componenteAtivo = false;
@@ -1516,6 +1648,135 @@ export default function Dashboard() {
       </div>
 
       <SectionTitle
+        eyebrow="SAÚDE OCUPACIONAL"
+        titulo="Afastamentos e documentação técnica"
+        subtitulo="Indicadores calculados a partir dos afastamentos, dos laudos LTCAT e do histórico profissional cadastrados."
+        mobile={mobile}
+      />
+
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: tablet
+            ? "minmax(0, 1fr)"
+            : "repeat(2, minmax(0, 1fr))",
+          gap: mobile ? 14 : 20,
+          marginBottom: mobile ? 26 : 34,
+          minWidth: 0,
+        }}
+      >
+        <Painel
+          titulo="Afastamentos"
+          subtitulo="Situação dos afastamentos registrados."
+          mobile={mobile}
+        >
+          {resumoSaude === null ? (
+            <EstadoVazio
+              texto={
+                erroSaude
+                  ? "Não foi possível carregar os indicadores de saúde ocupacional."
+                  : "Carregando indicadores..."
+              }
+            />
+          ) : (
+            <>
+              <ResumoLinha
+                titulo="Em andamento"
+                valor={resumoSaude.emAndamento}
+                cor="#2563EB"
+              />
+
+              <ResumoLinha
+                titulo="Retornos previstos em até 30 dias"
+                valor={resumoSaude.retornosPrevistos}
+                cor="#F59E0B"
+              />
+
+              <ResumoLinha
+                titulo="Previsão de retorno vencida"
+                valor={resumoSaude.previsaoVencida}
+                cor="#DC2626"
+              />
+
+              <button
+                type="button"
+                onClick={() =>
+                  navigate("/afastamentos")
+                }
+                style={botaoLink}
+              >
+                Abrir Afastamentos
+                <ArrowRight size={16} />
+              </button>
+            </>
+          )}
+        </Painel>
+
+        <Painel
+          titulo="Documentação técnica e PPP"
+          subtitulo="Pendências de LTCAT e de dados profissionais."
+          mobile={mobile}
+        >
+          {resumoSaude === null ? (
+            <EstadoVazio
+              texto={
+                erroSaude
+                  ? "Não foi possível carregar os indicadores de saúde ocupacional."
+                  : "Carregando indicadores..."
+              }
+            />
+          ) : (
+            <>
+              <ResumoLinha
+                titulo="Revisões de LTCAT pendentes de revisão"
+                valor={resumoSaude.revisoesPendentes}
+                cor="#F59E0B"
+              />
+
+              <ResumoLinha
+                titulo="Documentos LTCAT sem revisão vigente validada"
+                valor={resumoSaude.documentosSemVigente}
+                cor="#DC2626"
+              />
+
+              <ResumoLinha
+                titulo="Funcionários ativos sem histórico profissional"
+                valor={resumoSaude.ativosSemHistorico}
+                cor="#F59E0B"
+              />
+
+              <ResumoLinha
+                titulo="Funcionários ativos sem setor ou função"
+                valor={resumoSaude.cadastrosIncompletos}
+                cor="#64748B"
+              />
+
+              <button
+                type="button"
+                onClick={() => navigate("/ltcat")}
+                style={botaoLink}
+              >
+                Abrir LTCAT
+                <ArrowRight size={16} />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate("/ppp")}
+                style={{
+                  ...botaoLink,
+                  marginTop: 0,
+                }}
+              >
+                Abrir PPP
+                <ArrowRight size={16} />
+              </button>
+            </>
+          )}
+        </Painel>
+      </div>
+
+      <SectionTitle
         eyebrow="NAVEGAÇÃO"
         titulo="Acesso rápido"
         subtitulo="Atalhos para os principais módulos operacionais do SafeKitchen."
@@ -1590,6 +1851,38 @@ export default function Dashboard() {
             icon={<ClipboardList size={20} />}
             onClick={() =>
               navigate("/auditorias")
+            }
+          />
+
+          <Atalho
+            titulo="Funcionários"
+            icon={<Users size={20} />}
+            onClick={() =>
+              navigate("/funcionarios")
+            }
+          />
+
+          <Atalho
+            titulo="Afastamentos"
+            icon={<CalendarClock size={20} />}
+            onClick={() =>
+              navigate("/afastamentos")
+            }
+          />
+
+          <Atalho
+            titulo="LTCAT"
+            icon={<FileText size={20} />}
+            onClick={() =>
+              navigate("/ltcat")
+            }
+          />
+
+          <Atalho
+            titulo="PPP"
+            icon={<ClipboardList size={20} />}
+            onClick={() =>
+              navigate("/ppp")
             }
           />
         </div>

@@ -3,6 +3,16 @@ import jsPDF from "jspdf";
 import { supabase } from "../lib/supabase";
 
 import type { PgrItem } from "../models/Pgr";
+import { listarAfastamentos } from "../services/afastamentosService";
+import { listarFuncionarios } from "../services/funcionariosService";
+import {
+  listarDocumentos,
+  listarRevisoes,
+} from "../services/ltcatService";
+import { listarPeriodos } from "../services/pppService";
+import { ROTULO_CATEGORIA_CURTO } from "../models/Afastamento";
+import { ROTULO_SITUACAO_REVISAO } from "../models/Ltcat";
+import { hojeISO, somarDias } from "./datas";
 
 interface EpiItem {
   id?: number;
@@ -567,6 +577,163 @@ async function carregarDadosRelatorio() {
   };
 }
 
+interface DadosSaude {
+  funcionariosAtivos: number;
+  emAndamento: number;
+  retornosPrevistos: number;
+  previsaoVencida: number;
+  revisoesVigentes: number;
+  revisoesPendentes: number;
+  documentosSemVigente: number;
+  semHistorico: number;
+  linhasAfastamentos: string[][];
+  linhasLtcat: string[][];
+}
+
+async function carregarDadosSaude(): Promise<DadosSaude | null> {
+  const [
+    resAfastamentos,
+    resFuncionarios,
+    resDocumentos,
+    resRevisoes,
+    resPeriodos,
+  ] = await Promise.all([
+    listarAfastamentos(),
+    listarFuncionarios(),
+    listarDocumentos(),
+    listarRevisoes(),
+    listarPeriodos(),
+  ]);
+
+  if (
+    !resAfastamentos.data ||
+    !resFuncionarios.data ||
+    !resDocumentos.data ||
+    !resRevisoes.data ||
+    !resPeriodos.data
+  ) {
+    console.error(
+      "Erro ao carregar dados de saúde ocupacional para o relatório."
+    );
+
+    return null;
+  }
+
+  const afastamentos = resAfastamentos.data;
+  const funcionarios = resFuncionarios.data;
+  const documentos = resDocumentos.data;
+  const revisoes = resRevisoes.data;
+  const periodos = resPeriodos.data;
+
+  const hoje = hojeISO();
+  const limite = somarDias(hoje, 30);
+
+  const ativos = funcionarios.filter(
+    (funcionario) => funcionario.situacao === "ativo"
+  );
+
+  const emAndamento = afastamentos.filter(
+    (afastamento) => afastamento.situacao === "em_andamento"
+  );
+
+  const linhasAfastamentos = emAndamento.map((afastamento) => {
+    const setor =
+      afastamento.setor ||
+      funcionarios.find(
+        (funcionario) => funcionario.id === afastamento.funcionarioId
+      )?.setor ||
+      "Não informado";
+
+    const vencida =
+      afastamento.previsaoRetorno !== "" &&
+      afastamento.previsaoRetorno < hoje;
+
+    const proxima =
+      afastamento.previsaoRetorno !== "" &&
+      afastamento.previsaoRetorno >= hoje &&
+      afastamento.previsaoRetorno <= limite;
+
+    return [
+      setor,
+      ROTULO_CATEGORIA_CURTO[afastamento.categoria],
+      formatarData(afastamento.dataInicio),
+      afastamento.previsaoRetorno
+        ? formatarData(afastamento.previsaoRetorno)
+        : "Não informada",
+      vencida
+        ? "Previsão vencida"
+        : proxima
+          ? "Retorno em até 30 dias"
+          : "Em andamento",
+    ];
+  });
+
+  const linhasLtcat = documentos.map((documento) => {
+    const lista = revisoes.filter(
+      (revisao) => revisao.documentoId === documento.id
+    );
+
+    const atual =
+      lista.find((revisao) => revisao.situacao === "vigente") ?? lista[0];
+
+    if (!atual) {
+      return [documento.titulo, "-", "Sem revisões", "-", "-"];
+    }
+
+    return [
+      documento.titulo,
+      `Rev. ${atual.numero}`,
+      ROTULO_SITUACAO_REVISAO[atual.situacao],
+      atual.responsavelNome || "Não informado",
+      atual.arquivoPath ? "Anexado" : "Sem arquivo",
+    ];
+  });
+
+  return {
+    funcionariosAtivos: ativos.length,
+
+    emAndamento: emAndamento.length,
+
+    retornosPrevistos: emAndamento.filter(
+      (afastamento) =>
+        afastamento.previsaoRetorno !== "" &&
+        afastamento.previsaoRetorno >= hoje &&
+        afastamento.previsaoRetorno <= limite
+    ).length,
+
+    previsaoVencida: emAndamento.filter(
+      (afastamento) =>
+        afastamento.previsaoRetorno !== "" &&
+        afastamento.previsaoRetorno < hoje
+    ).length,
+
+    revisoesVigentes: revisoes.filter(
+      (revisao) => revisao.situacao === "vigente"
+    ).length,
+
+    revisoesPendentes: revisoes.filter(
+      (revisao) => revisao.situacao === "pendente_revisao"
+    ).length,
+
+    documentosSemVigente: documentos.filter(
+      (documento) =>
+        !revisoes.some(
+          (revisao) =>
+            revisao.documentoId === documento.id &&
+            revisao.situacao === "vigente"
+        )
+    ).length,
+
+    semHistorico: ativos.filter(
+      (funcionario) =>
+        !periodos.some((periodo) => periodo.funcionarioId === funcionario.id)
+    ).length,
+
+    linhasAfastamentos,
+    linhasLtcat,
+  };
+}
+
 export async function gerarPDF() {
   const dados =
     await carregarDadosRelatorio();
@@ -574,6 +741,8 @@ export async function gerarPDF() {
   if (!dados) {
     return;
   }
+
+  const saude = await carregarDadosSaude();
 
   const {
     pgr,
@@ -1777,6 +1946,115 @@ export async function gerarPDF() {
         25,
         36,
       ]
+    );
+  }
+
+  /*
+   * SAÚDE OCUPACIONAL
+   */
+
+  novaPagina(
+    doc,
+    "Saúde Ocupacional",
+    "Afastamentos, documentação técnica (LTCAT) e histórico profissional registrados."
+  );
+
+  y = 42;
+
+  if (!saude) {
+    escreverMensagemVazia(
+      doc,
+      "Não foi possível carregar os dados de saúde ocupacional.",
+      y
+    );
+  } else {
+    y = desenharGradeIndicadores(doc, y, [
+      {
+        titulo: "Funcionários Ativos",
+        valor: saude.funcionariosAtivos,
+        cor: AZUL,
+      },
+      {
+        titulo: "Afastamentos em Andamento",
+        valor: saude.emAndamento,
+        cor: ROXO,
+      },
+      {
+        titulo: "Retornos em 30 dias",
+        valor: saude.retornosPrevistos,
+        cor: AMARELO,
+      },
+      {
+        titulo: "Previsão Vencida",
+        valor: saude.previsaoVencida,
+        cor: VERMELHO,
+      },
+      {
+        titulo: "LTCAT Vigentes",
+        valor: saude.revisoesVigentes,
+        cor: VERDE,
+      },
+      {
+        titulo: "LTCAT Pendentes",
+        valor: saude.revisoesPendentes,
+        cor: AMARELO,
+      },
+      {
+        titulo: "LTCAT sem Vigente",
+        valor: saude.documentosSemVigente,
+        cor: VERMELHO,
+      },
+      {
+        titulo: "Sem Histórico Prof.",
+        valor: saude.semHistorico,
+        cor: AMARELO,
+      },
+    ]);
+
+    y += 7;
+
+    y = desenharSecao(doc, y, "Afastamentos em andamento (sem identificação nominal)");
+
+    if (saude.linhasAfastamentos.length === 0) {
+      y = escreverMensagemVazia(
+        doc,
+        "Nenhum afastamento em andamento.",
+        y
+      );
+    } else {
+      y = desenharTabela(
+        doc,
+        y,
+        ["Setor", "Categoria", "Início", "Previsão", "Situação"],
+        saude.linhasAfastamentos,
+        [46, 50, 26, 28, 30]
+      );
+    }
+
+    y += 4;
+
+    y = desenharSecao(doc, y, "Documentos LTCAT (revisão atual)");
+
+    if (saude.linhasLtcat.length === 0) {
+      y = escreverMensagemVazia(
+        doc,
+        "Nenhum documento LTCAT cadastrado.",
+        y
+      );
+    } else {
+      y = desenharTabela(
+        doc,
+        y,
+        ["Documento", "Revisão", "Situação", "Responsável", "Arquivo"],
+        saude.linhasLtcat,
+        [58, 20, 40, 42, 20]
+      );
+    }
+
+    y = escreverParagrafo(
+      doc,
+      "A situação 'Vigente (validada)' indica que uma pessoa responsável registrou a validação no sistema. O SafeKitchen não declara validade técnica de laudos nem emite o PPP oficial; esses dados servem como apoio à gestão e à conferência.",
+      y + 2
     );
   }
 
