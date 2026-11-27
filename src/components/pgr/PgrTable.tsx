@@ -18,12 +18,14 @@ interface Props {
   riscos: PgrItem[];
   onEditar: (risco: PgrItem) => void;
   onExcluir: (id: number) => void;
+  gheRotulos?: Map<number, string>;
 }
 
 export default function PgrTable({
   riscos,
   onEditar,
   onExcluir,
+  gheRotulos,
 }: Props) {
   if (riscos.length === 0) {
     return (
@@ -130,10 +132,25 @@ export default function PgrTable({
                             </span>
                           </div>
 
-                          <div className="pgr-risco-categoria">
+                          <div
+                            className="pgr-risco-categoria"
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              gap: 6,
+                            }}
+                          >
                             <Badge color="blue">
                               {risco.categoria}
                             </Badge>
+
+                            {typeof risco.gheId === "number" ? (
+                              <Badge color="green">
+                                {gheRotulos?.get(risco.gheId) ?? "GHE"}
+                              </Badge>
+                            ) : (
+                              <Badge color="gray">Sem GHE</Badge>
+                            )}
                           </div>
                         </div>
                       </div>

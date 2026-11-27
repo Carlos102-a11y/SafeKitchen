@@ -34,6 +34,11 @@ import {
   import { useViewportWidth } from "../hooks/useViewportWidth";
   
   import { listarAfastamentos } from "../services/afastamentosService";
+  import { listarGhes } from "../services/gheService";
+  import { listarAvaliacoes } from "../services/ltcatAvaliacoesService";
+  import { calcularSugestoes } from "../utils/pppSugestoes";
+  import type { SugestaoPpp } from "../utils/pppSugestoes";
+  import type { Ghe } from "../models/Ghe";
   import { listarFuncionarios } from "../services/funcionariosService";
   import { listarDocumentos, listarRevisoes } from "../services/ltcatService";
   
@@ -68,7 +73,12 @@ import {
   
   import type { Afastamento } from "../models/Afastamento";
   import type { Funcionario } from "../models/Funcionario";
-  import type { DocumentoLtcat, RevisaoLtcat } from "../models/Ltcat";
+  import type {
+    AvaliacaoLtcat,
+    DocumentoLtcat,
+    RevisaoLtcat,
+  } from "../models/Ltcat";
+  
   import type {
     AcidenteFuncionario,
     EpiEficaz,
@@ -127,6 +137,7 @@ import {
       funcao: "",
       cbo: "",
       atividades: "",
+      gheId: null,
       observacoes: "",
     };
   }
@@ -153,6 +164,8 @@ import {
       responsavelNome: "",
       responsavelRegistro: "",
       observacoes: "",
+      gheId: null,
+      ltcatAvaliacaoId: null,
     };
   }
   
@@ -167,6 +180,7 @@ import {
       funcao: periodo.funcao,
       cbo: periodo.cbo,
       atividades: periodo.atividades,
+      gheId: periodo.gheId,
       observacoes: periodo.observacoes,
     };
   }
@@ -193,6 +207,8 @@ import {
       responsavelNome: exposicao.responsavelNome,
       responsavelRegistro: exposicao.responsavelRegistro,
       observacoes: exposicao.observacoes,
+      gheId: exposicao.gheId,
+      ltcatAvaliacaoId: exposicao.ltcatAvaliacaoId,
     };
   }
   
@@ -300,6 +316,8 @@ import {
     const [epis, setEpis] = useState<EpiResumo[]>([]);
     const [afastamentos, setAfastamentos] = useState<Afastamento[]>([]);
     const [acidentes, setAcidentes] = useState<AcidenteFuncionario[]>([]);
+    const [ghes, setGhes] = useState<Ghe[]>([]);
+    const [avaliacoes, setAvaliacoes] = useState<AvaliacaoLtcat[]>([]);
   
     const [carregando, setCarregando] = useState(true);
     const [erroLista, setErroLista] = useState("");
@@ -354,6 +372,8 @@ import {
           resEpis,
           resAfastamentos,
           resAcidentes,
+          resGhes,
+          resAvaliacoes,
         ] = await Promise.all([
           listarFuncionarios(),
           listarCadastros(),
@@ -365,6 +385,8 @@ import {
           listarEpisResumo(),
           listarAfastamentos(),
           listarAcidentesVinculados(),
+          listarGhes(),
+          listarAvaliacoes(),
         ]);
   
         if (!componenteAtivo) {
@@ -404,6 +426,8 @@ import {
         setEpis(resEpis.data ?? []);
         setAfastamentos(resAfastamentos.data ?? []);
         setAcidentes(resAcidentes.data ?? []);
+        setGhes(resGhes.data ?? []);
+        setAvaliacoes(resAvaliacoes.data ?? []);
   
         const secundarios = [
           resDocumentos,
@@ -412,6 +436,8 @@ import {
           resEpis,
           resAfastamentos,
           resAcidentes,
+          resGhes,
+          resAvaliacoes,
         ];
   
         setAvisoDados(
@@ -549,6 +575,14 @@ import {
       () => new Map<number, EpiResumo>(epis.map((epi) => [epi.id, epi] as [number, EpiResumo])),
       [epis]
     );
+
+    const ghePorId = useMemo(
+      () =>
+        new Map<number, Ghe>(
+          ghes.map((ghe) => [ghe.id, ghe] as [number, Ghe])
+        ),
+      [ghes]
+    );
   
     const pendenciasPorFuncionario = useMemo(() => {
       const mapa = new Map<number, Pendencia[]>();
@@ -611,6 +645,32 @@ import {
   
     const funcionarioSel =
       selecionadoId !== null ? (funcionarioPorId.get(selecionadoId) ?? null) : null;
+
+      const resultadoSugestoes = useMemo(
+        () =>
+          funcionarioSel
+            ? calcularSugestoes({
+                funcionarioId: funcionarioSel.id,
+                periodos: periodosPorFuncionario.get(funcionarioSel.id) ?? [],
+                ghesPorId: ghePorId,
+                avaliacoes,
+                revisoesPorId,
+                documentosPorId,
+                riscos,
+                exposicoes: exposicoesPorFuncionario.get(funcionarioSel.id) ?? [],
+              })
+            : { sugestoes: [] as SugestaoPpp[], avisos: [] as string[] },
+        [
+          funcionarioSel,
+          periodosPorFuncionario,
+          ghePorId,
+          avaliacoes,
+          revisoesPorId,
+          documentosPorId,
+          riscos,
+          exposicoesPorFuncionario,
+        ]
+      );
   
     /* AÇÕES: NAVEGAÇÃO */
   
@@ -908,6 +968,62 @@ import {
       setMensagem("Condição ambiental excluída com sucesso.");
     }
   
+    async function confirmarSugestao(sugestao: SugestaoPpp) {
+      setErroAcao("");
+  
+      const resultado = await criarExposicao(sugestao.entrada);
+  
+      if (resultado.erro || !resultado.data) {
+        setErroAcao(
+          resultado.erro ?? "Não foi possível registrar a sugestão."
+        );
+        return;
+      }
+  
+      const criada = resultado.data;
+  
+      setExposicoes((lista) => [...lista, criada]);
+  
+      setMensagem(
+        "Condição ambiental registrada a partir do GHE. Confira e complete os dados pendentes."
+      );
+    }
+  
+    async function confirmarTodas(lista: SugestaoPpp[]) {
+      const confirmar = window.confirm(
+        `Registrar ${lista.length} condição(ões) ambiental(is) a partir do LTCAT? Depois, confira cada registro e as pendências.`
+      );
+  
+      if (!confirmar) {
+        return;
+      }
+  
+      setErroAcao("");
+  
+      const criadas: ExposicaoPpp[] = [];
+  
+      for (const sugestao of lista) {
+        const resultado = await criarExposicao(sugestao.entrada);
+  
+        if (resultado.erro || !resultado.data) {
+          setErroAcao(
+            resultado.erro ?? "Parte das sugestões não foi registrada."
+          );
+          break;
+        }
+  
+        criadas.push(resultado.data);
+      }
+  
+      if (criadas.length > 0) {
+        setExposicoes((atual) => [...atual, ...criadas]);
+  
+        setMensagem(
+          `${criadas.length} condição(ões) ambiental(is) registrada(s). Confira os dados.`
+        );
+      }
+    }
+
     /* RELATÓRIO */
   
     function gerarRelatorio(funcionario: Funcionario) {
@@ -929,6 +1045,7 @@ import {
           documentosPorId,
           riscosPorId,
           episPorId,
+          ghesPorId: ghePorId,
           afastamentos: afastamentos.filter(
             (item) => item.funcionarioId === funcionario.id
           ),
@@ -1372,6 +1489,16 @@ import {
                           <span>CBO</span>
                           <strong>{periodo.cbo || "Não informado"}</strong>
                         </div>
+
+                        <div>
+                        <span>GHE</span>
+                        <strong>
+                          {periodo.gheId !== null
+                            ? (ghePorId.get(periodo.gheId)?.codigo ??
+                              "GHE não encontrado")
+                            : "Sem GHE"}
+                        </strong>
+                      </div>
   
                         <div>
                           <span>Atividades exercidas</span>
@@ -1425,6 +1552,112 @@ import {
                 fonte). O nível de risco do PGR não comprova exposição
                 previdenciária.
               </p>
+
+              <div className="mod-subtitle" style={{ marginTop: 0 }}>
+              <span>
+                Sugestões a partir do GHE ({resultadoSugestoes.sugestoes.length})
+              </span>
+
+              {resultadoSugestoes.sugestoes.some(
+                (item) => item.origem === "ltcat"
+              ) && (
+                <button
+                  type="button"
+                  className="mod-small-btn mod-small-btn-primary"
+                  onClick={() =>
+                    void confirmarTodas(
+                      resultadoSugestoes.sugestoes.filter(
+                        (item) => item.origem === "ltcat"
+                      )
+                    )
+                  }
+                >
+                  Registrar todas as sugestões do LTCAT
+                </button>
+              )}
+            </div>
+
+            <p className="mod-sub" style={{ marginBottom: 12 }}>
+              As sugestões são calculadas na hora, a partir dos períodos com
+              GHE, das avaliações do LTCAT e do PGR. Nada é gravado até você
+              confirmar, e cada registro deve ser conferido com o documento
+              oficial.
+            </p>
+
+            {resultadoSugestoes.avisos.map((aviso) => (
+              <div key={aviso} className="mod-pend mod-pend-conferencia">
+                <TriangleAlert
+                  size={17}
+                  style={{ flexShrink: 0, marginTop: 2 }}
+                />
+                <span>{aviso}</span>
+              </div>
+            ))}
+
+            {resultadoSugestoes.sugestoes.length === 0 ? (
+              <p className="mod-sub" style={{ marginBottom: 18 }}>
+                Nenhuma sugestão pendente para este trabalhador.
+              </p>
+            ) : (
+              <div className="mod-rev-list" style={{ marginBottom: 22 }}>
+                {resultadoSugestoes.sugestoes.map((sugestao) => (
+                  <div key={sugestao.chave} className="mod-rev">
+                    <div className="mod-rev-header">
+                      <strong>
+                        {textoIntervalo(
+                          sugestao.entrada.periodoInicio,
+                          sugestao.entrada.periodoFim
+                        )}
+                      </strong>
+
+                      <Badge
+                        color={sugestao.origem === "ltcat" ? "green" : "yellow"}
+                      >
+                        {sugestao.origem === "ltcat"
+                          ? "Origem: LTCAT"
+                          : "Origem: apenas PGR"}
+                      </Badge>
+                    </div>
+
+                    <div className="mod-rev-data">
+                      <div>
+                        <span>Condição</span>
+                        <strong>{sugestao.descricao}</strong>
+                      </div>
+
+                      <div>
+                        <span>Fonte</span>
+                        <strong>{sugestao.rotuloFonte}</strong>
+                      </div>
+                    </div>
+
+                    {sugestao.avisos.map((aviso) => (
+                      <div
+                        key={aviso}
+                        className="mod-pend mod-pend-conferencia"
+                        style={{ marginTop: 8, marginBottom: 0 }}
+                      >
+                        <TriangleAlert
+                          size={16}
+                          style={{ flexShrink: 0, marginTop: 2 }}
+                        />
+                        <span>{aviso}</span>
+                      </div>
+                    ))}
+
+                    <div className="mod-rev-actions">
+                      <button
+                        type="button"
+                        className="mod-small-btn mod-small-btn-primary"
+                        onClick={() => void confirmarSugestao(sugestao)}
+                      >
+                        Confirmar e registrar
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
   
               {exposicoesF.length === 0 ? (
                 <EstadoVazio
@@ -2024,6 +2257,37 @@ import {
                     />
                   </div>
   
+                  <Selecao
+                  id="per-ghe"
+                  label="GHE (grupo de exposição)"
+                  value={
+                    formPeriodo.gheId === null
+                      ? ""
+                      : String(formPeriodo.gheId)
+                  }
+                  onChange={(valor) =>
+                    setFormPeriodo((atual) => ({
+                      ...atual,
+                      gheId: valor ? Number(valor) : null,
+                    }))
+                  }
+                  dica="Opcional. Informe o GHE em que o trabalhador esteve neste período; ele permite sugerir as condições ambientais."
+                >
+                  <option value="">Sem GHE</option>
+
+                  {ghes
+                    .filter(
+                      (ghe) =>
+                        ghe.situacao === "ativo" ||
+                        ghe.id === formPeriodo.gheId
+                    )
+                    .map((ghe) => (
+                      <option key={ghe.id} value={ghe.id}>
+                        {ghe.codigo} - {ghe.nome}
+                      </option>
+                    ))}
+                </Selecao>
+
                   <Campo
                     id="per-cbo"
                     label="CBO"

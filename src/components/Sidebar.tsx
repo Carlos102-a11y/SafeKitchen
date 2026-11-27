@@ -12,15 +12,15 @@ import {
   BookOpen,
   ClipboardList,
   ChevronRight,
-  Activity,
   Menu,
   X,
   LogOut,
   LifeBuoy,
   UserRound,
   Users,
-   CalendarClock,
-    FileText,
+  CalendarClock,
+  FileText,
+  Layers3,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -45,7 +45,7 @@ interface MenuGrupo {
 const fs = (px: number) =>
   `calc(${px}px * var(--sk-text-scale, 1))`;
 
-const RODAPE_ALTURA = 104;
+const RODAPE_ALTURA = 60;
 
 const grupos: MenuGrupo[] = [
   {
@@ -66,7 +66,8 @@ const grupos: MenuGrupo[] = [
     titulo: "SAÚDE OCUPACIONAL",
     itens: [
       { nome: "Funcionários", rota: "/funcionarios", icon: Users },
-      { nome: "Afastamentos", rota: "/afastamentos", icon: CalendarClock }, 
+      { nome: "GHE", rota: "/ghe", icon: Layers3 },
+      { nome: "Afastamentos", rota: "/afastamentos", icon: CalendarClock },
       { nome: "LTCAT", rota: "/ltcat", icon: FileText },
       { nome: "PPP", rota: "/ppp", icon: ClipboardList },
     ],
@@ -198,6 +199,8 @@ export default function Sidebar() {
             height: RODAPE_ALTURA,
           }}
         />
+
+        <style>{estilos}</style>
       </aside>
     );
   }
@@ -364,6 +367,8 @@ export default function Sidebar() {
           mobile
           onNavigate={() => setMenuAberto(false)}
         />
+
+        <style>{estilos}</style>
       </aside>
     </>
   );
@@ -408,7 +413,7 @@ function ConteudoSidebar({
   }
 
   return (
-    <>
+    <div className={`sk-sb${mobile ? " sk-sb-mobile" : ""}`}>
       {/* MODAL DE CONFIRMAÇÃO DE SAÍDA */}
       {confirmarSaida && (
         <div
@@ -538,175 +543,28 @@ function ConteudoSidebar({
       )}
 
       {/* LOGO */}
-      <div
-        style={{
-          flexShrink: 0,
-          padding: mobile
-            ? "24px 64px 23px 20px"
-            : "26px 22px 24px",
-          borderBottom: "1px solid #1E293B",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 13,
-          }}
-        >
-          <div
-            style={{
-              width: 46,
-              height: 46,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              borderRadius: 14,
-              background: "linear-gradient(135deg, #2563EB, #3B82F6)",
-              color: "#FFFFFF",
-              boxShadow: "0 8px 20px rgba(37, 99, 235, 0.28)",
-            }}
-          >
-            <ShieldCheck size={25} />
-          </div>
+      <div className="sk-sb-logo">
+        <div className="sk-sb-logo-icon">
+          <ShieldCheck size={22} />
+        </div>
 
-          <div style={{ minWidth: 0 }}>
-            <h1
-              style={{
-                margin: 0,
-                color: "#FFFFFF",
-                fontSize: fs(22),
-                fontWeight: 750,
-                letterSpacing: "-0.4px",
-                whiteSpace: "nowrap",
-              }}
-            >
-              SafeKitchen
-            </h1>
+        <div className="sk-sb-logo-text">
+          <h1>SafeKitchen</h1>
 
-            <span
-              style={{
-                display: "block",
-                marginTop: 3,
-                color: "#94A3B8",
-                fontSize: fs(11),
-                fontWeight: 600,
-                letterSpacing: "0.5px",
-              }}
-            >
-              GESTÃO DE SST
-            </span>
-          </div>
+          <span className="sk-sb-logo-sub">GESTÃO DE SST</span>
         </div>
       </div>
 
-      {/* STATUS */}
-      <div
-        style={{
-          flexShrink: 0,
-          padding: "18px 18px 6px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "11px 13px",
-            background: "rgba(30, 41, 59, 0.7)",
-            border: "1px solid #26364D",
-            borderRadius: 12,
-          }}
-        >
-          <div
-            style={{
-              width: 31,
-              height: 31,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              borderRadius: 9,
-              background: "rgba(37, 99, 235, 0.14)",
-              color: "#60A5FA",
-            }}
-          >
-            <Activity size={16} />
-          </div>
-
-          <div>
-            <div
-              style={{
-                color: "#E2E8F0",
-                fontSize: fs(12),
-                fontWeight: 650,
-              }}
-            >
-              Sistema operacional
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                marginTop: 3,
-                color: "#94A3B8",
-                fontSize: fs(10),
-              }}
-            >
-              <span
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: "50%",
-                  background: "#22C55E",
-                  boxShadow: "0 0 8px rgba(34, 197, 94, 0.7)",
-                }}
-              />
-              Módulos disponíveis
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* NAVEGAÇÃO (única parte que rola, sem barra visível) */}
+      {/* NAVEGAÇÃO */}
       <nav
-        className="sk-sidebar-scroll"
-        style={{
-          flex: 1,
-          minHeight: 0,
-          overflowY: "auto",
-          overflowX: "hidden",
-          padding: "12px 16px 24px",
-        }}
+        className="sk-sb-nav sk-sidebar-scroll"
+        aria-label="Menu principal"
       >
         {grupos.map((grupo) => (
-          <div
-            key={grupo.titulo}
-            style={{ marginBottom: 24 }}
-          >
-            <div
-              style={{
-                padding: "0 12px",
-                marginBottom: 8,
-                color: "#64748B",
-                fontSize: fs(10),
-                fontWeight: 800,
-                letterSpacing: "1px",
-              }}
-            >
-              {grupo.titulo}
-            </div>
+          <div key={grupo.titulo} className="sk-sb-group">
+            <div className="sk-sb-group-title">{grupo.titulo}</div>
 
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 4,
-              }}
-            >
+            <div className="sk-sb-items">
               {grupo.itens.map((item) => {
                 const Icon = item.icon;
 
@@ -716,83 +574,27 @@ function ConteudoSidebar({
                     to={item.rota}
                     end={item.rota === "/"}
                     onClick={onNavigate}
-                    style={({ isActive }) => ({
-                      position: "relative",
-                      display: "flex",
-                      alignItems: "center",
-                      minHeight: 46,
-                      padding: "0 11px",
-                      borderRadius: 11,
-                      color: isActive ? "#FFFFFF" : "#A8B4C7",
-                      background: isActive
-                        ? "linear-gradient(90deg, rgba(37, 99, 235, 0.95), rgba(37, 99, 235, 0.72))"
-                        : "transparent",
-                      textDecoration: "none",
-                      fontSize: fs(13),
-                      fontWeight: isActive ? 650 : 550,
-                      transition:
-                        "background .2s ease, color .2s ease, transform .2s ease",
-                      boxShadow: isActive
-                        ? "0 6px 18px rgba(37, 99, 235, 0.20)"
-                        : "none",
-                    })}
+                    title={item.nome}
+                    className={({ isActive }) =>
+                      `sk-sb-item${isActive ? " sk-sb-item-active" : ""}`
+                    }
                   >
                     {({ isActive }) => (
                       <>
-                        {/* INDICADOR */}
                         {isActive && (
                           <span
                             aria-hidden="true"
-                            style={{
-                              position: "absolute",
-                              left: -12,
-                              top: "50%",
-                              transform: "translateY(-50%)",
-                              width: 4,
-                              height: 26,
-                              borderRadius: 999,
-                              background: "#60A5FA",
-                              pointerEvents: "none",
-                            }}
+                            className="sk-sb-indicator"
                           />
                         )}
 
-                        {/* ÍCONE */}
-                        <div
-                          style={{
-                            width: 34,
-                            height: 34,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            flexShrink: 0,
-                            borderRadius: 9,
-                            background: isActive
-                              ? "rgba(255, 255, 255, 0.12)"
-                              : "rgba(148, 163, 184, 0.06)",
-                            color: isActive ? "#FFFFFF" : "#94A3B8",
-                          }}
-                        >
-                          <Icon size={18} />
-                        </div>
-
-                        {/* TEXTO */}
-                        <span
-                          style={{
-                            flex: 1,
-                            marginLeft: 11,
-                          }}
-                        >
-                          {item.nome}
+                        <span className="sk-sb-ico">
+                          <Icon size={16} />
                         </span>
 
-                        {/* SETA */}
-                        <ChevronRight
-                          size={15}
-                          style={{
-                            opacity: isActive ? 0.9 : 0.25,
-                          }}
-                        />
+                        <span className="sk-sb-label">{item.nome}</span>
+
+                        <ChevronRight size={14} className="sk-sb-chev" />
                       </>
                     )}
                   </NavLink>
@@ -804,124 +606,36 @@ function ConteudoSidebar({
       </nav>
 
       {/* USUÁRIO LOGADO */}
-      <div
-        style={{
-          flexShrink: 0,
-          padding: "14px 18px",
-          borderTop: "1px solid #1E293B",
-        }}
-      >
-        <div
-          style={{
-            padding: 12,
-            border: "1px solid #26364D",
-            borderRadius: 12,
-            background: "rgba(30, 41, 59, 0.7)",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              minWidth: 0,
-            }}
-          >
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                borderRadius: 10,
-                background: "rgba(37, 99, 235, 0.16)",
-                color: "#60A5FA",
-                fontSize: fs(14),
-                fontWeight: 800,
-                textTransform: "uppercase",
-              }}
-            >
-              {nomeUsuario.charAt(0)}
-            </div>
+      <div className="sk-sb-user">
+        <div className="sk-sb-avatar">{nomeUsuario.charAt(0)}</div>
 
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div
-                style={{
-                  color: "#E2E8F0",
-                  fontSize: fs(12),
-                  fontWeight: 700,
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-                title={nomeUsuario}
-              >
-                {nomeUsuario}
-              </div>
-
-              <div
-                style={{
-                  marginTop: 2,
-                  color: "#64748B",
-                  fontSize: fs(9),
-                  whiteSpace: "nowrap",
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                }}
-                title={emailUsuario}
-              >
-                {emailUsuario}
-              </div>
-            </div>
+        <div className="sk-sb-user-text">
+          <div className="sk-sb-name" title={nomeUsuario}>
+            {nomeUsuario}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setConfirmarSaida(true)}
-            disabled={saindo}
-            style={{
-              width: "100%",
-              minHeight: 39,
-              marginTop: 11,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              border: "1px solid #334155",
-              borderRadius: 9,
-              background: "#1E293B",
-              color: "#CBD5E1",
-              fontSize: fs(11),
-              fontWeight: 700,
-              cursor: saindo ? "not-allowed" : "pointer",
-              opacity: saindo ? 0.6 : 1,
-            }}
-          >
-            <LogOut size={15} />
-            {saindo ? "Saindo..." : "Sair da conta"}
-          </button>
+          <div className="sk-sb-email" title={emailUsuario}>
+            {emailUsuario}
+          </div>
 
-          {erroSair && (
-            <div
-              style={{
-                marginTop: 8,
-                color: "#FCA5A5",
-                fontSize: fs(9),
-                lineHeight: 1.4,
-                textAlign: "center",
-              }}
-            >
-              {erroSair}
-            </div>
-          )}
+          {erroSair && <div className="sk-sb-error">{erroSair}</div>}
         </div>
+
+        <button
+          type="button"
+          className="sk-sb-logout"
+          onClick={() => setConfirmarSaida(true)}
+          disabled={saindo}
+          title="Sair da conta"
+          aria-label="Sair da conta"
+        >
+          <LogOut size={15} />
+        </button>
       </div>
 
       {/* RODAPÉ (mobile: no fim do menu) */}
       {!semRodape && <RodapeSidebar />}
-    </>
+    </div>
   );
 }
 
@@ -938,7 +652,8 @@ function RodapeSidebar({
         display: "flex",
         flexDirection: "column",
         justifyContent: "center",
-        padding: "0 20px",
+        gap: 4,
+        padding: "0 18px",
         minHeight: RODAPE_ALTURA,
         overflow: "hidden",
         borderTop: "1px solid #1E293B",
@@ -951,7 +666,6 @@ function RodapeSidebar({
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          marginBottom: 7,
         }}
       >
         <span
@@ -966,7 +680,7 @@ function RodapeSidebar({
 
         <span
           style={{
-            padding: "3px 7px",
+            padding: "2px 6px",
             borderRadius: 6,
             background: "rgba(37, 99, 235, 0.14)",
             color: "#60A5FA",
@@ -982,14 +696,396 @@ function RodapeSidebar({
       <div
         style={{
           color: "#64748B",
-          fontSize: fs(10),
-          lineHeight: 1.5,
+          fontSize: fs(9),
+          whiteSpace: "nowrap",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
         }}
       >
-        NR-01 • PGR • Segurança e Saúde
-        <br />
-        no Trabalho
+        NR-01 • PGR • Segurança e Saúde no Trabalho
       </div>
     </footer>
   );
 }
+
+const estilos = `
+  .sk-sb {
+    --sb-item-h: 38px;
+    --sb-item-gap: 2px;
+    --sb-ico: 30px;
+    --sb-title-h: 18px;
+    --sb-group-gap: 12px;
+    --sb-logo-pad: 14px;
+    --sb-logo-ico: 38px;
+    --sb-user-pad: 10px;
+    --sb-user-ico: 32px;
+    --sb-btn: 32px;
+    --sb-nav-pad: 8px;
+    --sb-font: 13px;
+
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sk-sb-logo {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: var(--sb-logo-pad) 18px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .sk-sb-logo-icon {
+    width: var(--sb-logo-ico);
+    height: var(--sb-logo-ico);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    color: #ffffff;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, .28);
+  }
+
+  .sk-sb-logo-text {
+    min-width: 0;
+  }
+
+  .sk-sb-logo h1 {
+    margin: 0;
+    color: #ffffff;
+    font-size: calc(20px * var(--sk-text-scale, 1));
+    font-weight: 750;
+    letter-spacing: -.4px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .sk-sb-logo-sub {
+    display: block;
+    margin-top: 2px;
+    color: #94a3b8;
+    font-size: calc(10px * var(--sk-text-scale, 1));
+    font-weight: 600;
+    letter-spacing: .5px;
+  }
+
+  .sk-sb-nav {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: var(--sb-nav-pad) 14px;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .sk-sb-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sk-sb-group {
+    margin-bottom: var(--sb-group-gap);
+  }
+
+  .sk-sb-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .sk-sb-group-title {
+    height: var(--sb-title-h);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    color: #64748b;
+    font-size: calc(9.5px * var(--sk-text-scale, 1));
+    font-weight: 800;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .sk-sb-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sb-item-gap);
+  }
+
+  .sk-sb-item {
+    position: relative;
+    min-height: var(--sb-item-h);
+    display: flex;
+    align-items: center;
+    padding: 0 9px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    background: transparent;
+    color: #a8b4c7;
+    font-size: calc(var(--sb-font) * var(--sk-text-scale, 1));
+    font-weight: 550;
+    text-decoration: none;
+    transition: background .2s ease, color .2s ease;
+  }
+
+  .sk-sb-item:hover {
+    background: rgba(148, 163, 184, .08);
+    color: #e2e8f0;
+  }
+
+  .sk-sb-item-active,
+  .sk-sb-item-active:hover {
+    background: linear-gradient(
+      90deg,
+      rgba(37, 99, 235, .95),
+      rgba(37, 99, 235, .72)
+    );
+    color: #ffffff;
+    font-weight: 650;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, .20);
+  }
+
+  .sk-sb-indicator {
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 4px;
+    height: 60%;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: #60a5fa;
+    pointer-events: none;
+  }
+
+  .sk-sb-ico {
+    width: var(--sb-ico);
+    height: var(--sb-ico);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: rgba(148, 163, 184, .06);
+    color: #94a3b8;
+  }
+
+  .sk-sb-item-active .sk-sb-ico {
+    background: rgba(255, 255, 255, .12);
+    color: #ffffff;
+  }
+
+  .sk-sb-label {
+    flex: 1;
+    min-width: 0;
+    margin-left: 10px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sk-sb-chev {
+    flex-shrink: 0;
+    opacity: .25;
+  }
+
+  .sk-sb-item-active .sk-sb-chev {
+    opacity: .9;
+  }
+
+  .sk-sb-user {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: var(--sb-user-pad) 14px;
+    box-sizing: border-box;
+    border-top: 1px solid #1e293b;
+  }
+
+  .sk-sb-avatar {
+    width: var(--sb-user-ico);
+    height: var(--sb-user-ico);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: rgba(37, 99, 235, .16);
+    color: #60a5fa;
+    font-size: calc(13px * var(--sk-text-scale, 1));
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .sk-sb-user-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sk-sb-name {
+    overflow: hidden;
+    color: #e2e8f0;
+    font-size: calc(12px * var(--sk-text-scale, 1));
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sk-sb-email {
+    margin-top: 1px;
+    overflow: hidden;
+    color: #64748b;
+    font-size: calc(9.5px * var(--sk-text-scale, 1));
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sk-sb-error {
+    margin-top: 2px;
+    color: #fca5a5;
+    font-size: calc(9px * var(--sk-text-scale, 1));
+    line-height: 1.3;
+  }
+
+  .sk-sb-logout {
+    width: var(--sb-btn);
+    height: var(--sb-btn);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    background: #1e293b;
+    color: #cbd5e1;
+    cursor: pointer;
+  }
+
+  .sk-sb-logout:hover {
+    background: #334155;
+  }
+
+  .sk-sb-logout:disabled {
+    opacity: .6;
+    cursor: not-allowed;
+  }
+
+  /* ---------- AJUSTE AUTOMÁTICO PELA ALTURA DA JANELA ---------- */
+
+  @media (max-height: 999px) {
+    .sk-sb {
+      --sb-item-h: 33px;
+      --sb-ico: 26px;
+    }
+  }
+
+  @media (max-height: 899px) {
+    .sk-sb {
+      --sb-item-h: 30px;
+      --sb-item-gap: 1px;
+      --sb-ico: 24px;
+      --sb-title-h: 16px;
+      --sb-group-gap: 8px;
+      --sb-logo-pad: 11px;
+      --sb-logo-ico: 34px;
+      --sb-user-pad: 8px;
+      --sb-user-ico: 28px;
+      --sb-btn: 30px;
+      --sb-nav-pad: 6px;
+      --sb-font: 12.5px;
+    }
+  }
+
+  @media (max-height: 799px) {
+    .sk-sb {
+      --sb-item-h: 29px;
+      --sb-ico: 23px;
+      --sb-group-gap: 6px;
+      --sb-logo-pad: 9px;
+      --sb-logo-ico: 30px;
+      --sb-user-pad: 6px;
+      --sb-user-ico: 26px;
+      --sb-btn: 26px;
+      --sb-nav-pad: 4px;
+    }
+
+    .sk-sb .sk-sb-group-title {
+      display: none;
+    }
+
+    .sk-sb .sk-sb-group {
+      margin-bottom: 0;
+    }
+
+    .sk-sb .sk-sb-group + .sk-sb-group {
+      margin-top: var(--sb-group-gap);
+      padding-top: var(--sb-group-gap);
+      border-top: 1px solid #1e293b;
+    }
+  }
+
+  @media (max-height: 699px) {
+    .sk-sb {
+      --sb-item-h: 26px;
+      --sb-ico: 21px;
+      --sb-group-gap: 4px;
+      --sb-logo-pad: 7px;
+      --sb-logo-ico: 28px;
+      --sb-user-pad: 5px;
+      --sb-user-ico: 24px;
+      --sb-btn: 24px;
+      --sb-nav-pad: 3px;
+      --sb-font: 12px;
+    }
+
+    .sk-sb .sk-sb-logo-sub,
+    .sk-sb .sk-sb-email {
+      display: none;
+    }
+  }
+
+  /* ---------- MENU NO CELULAR: itens maiores e com rolagem ---------- */
+
+  .sk-sb.sk-sb-mobile {
+    --sb-item-h: 44px;
+    --sb-item-gap: 4px;
+    --sb-ico: 32px;
+    --sb-title-h: 22px;
+    --sb-group-gap: 14px;
+    --sb-logo-pad: 20px;
+    --sb-logo-ico: 44px;
+    --sb-user-pad: 12px;
+    --sb-user-ico: 36px;
+    --sb-btn: 36px;
+    --sb-nav-pad: 10px;
+    --sb-font: 13.5px;
+  }
+
+  .sk-sb.sk-sb-mobile .sk-sb-logo {
+    padding-right: 64px;
+  }
+
+  .sk-sb.sk-sb-mobile .sk-sb-group-title {
+    display: flex;
+  }
+
+  .sk-sb.sk-sb-mobile .sk-sb-logo-sub,
+  .sk-sb.sk-sb-mobile .sk-sb-email {
+    display: block;
+  }
+
+  .sk-sb.sk-sb-mobile .sk-sb-group {
+    margin-bottom: var(--sb-group-gap);
+  }
+
+  .sk-sb.sk-sb-mobile .sk-sb-group + .sk-sb-group {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+`;

@@ -18,6 +18,7 @@ import {
   Target,
   TriangleAlert,
   X,
+  Layers3,
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -30,6 +31,9 @@ import type { PgrItem } from "../models/Pgr";
 
 import { supabase } from "../lib/supabase";
 import { colors } from "../styles/theme";
+import { listarGhes } from "../services/gheService";
+import VinculoGhePainel from "../components/pgr/VinculoGhePainel";
+import type { Ghe } from "../models/Ghe";
 
 type FiltroCategoria =
   | ""
@@ -60,6 +64,7 @@ interface PgrRow {
   medida_controle: string;
   responsavel: string;
   prazo: string | null;
+    ghe_id: number | null;
   status:
     PgrItem["status"];
 }
@@ -77,7 +82,8 @@ const CAMPOS_PGR = `
   medida_controle,
   responsavel,
   prazo,
-  status
+  status,
+  ghe_id
 `;
 
 function converterLinhaPgr(
@@ -103,6 +109,7 @@ function converterLinhaPgr(
     prazo:
       linha.prazo ?? "",
     status: linha.status,
+    gheId: linha.ghe_id ?? null,
   };
 }
 
@@ -130,6 +137,7 @@ function criarPayloadPgr(
     prazo:
       risco.prazo || null,
     status: risco.status,
+    ghe_id: risco.gheId ?? null,
   };
 }
 
@@ -227,6 +235,41 @@ export default function Pgr() {
   ] = useState<PgrItem | null>(
     null
   );
+  const [ghes, setGhes] = useState<Ghe[]>([]);
+  const [filtroGhe, setFiltroGhe] = useState("");
+  const [painelGheAberto, setPainelGheAberto] = useState(false);
+
+  useEffect(() => {
+    let componenteAtivo = true;
+
+    async function carregarGhes() {
+      const resultado = await listarGhes();
+
+      if (componenteAtivo && resultado.data) {
+        setGhes(resultado.data);
+      }
+    }
+
+    void carregarGhes();
+
+    return () => {
+      componenteAtivo = false;
+    };
+  }, []);
+
+  const ghesAtivos = ghes.filter((ghe) => ghe.situacao === "ativo");
+
+  const gheRotulos = useMemo(
+    () =>
+      new Map<number, string>(
+        ghes.map((ghe) => [ghe.id, ghe.codigo] as [number, string])
+      ),
+    [ghes]
+  );
+
+  const riscosSemGhe = riscos.filter(
+    (risco) => typeof risco.gheId !== "number"
+  );
 
   useEffect(() => {
     let componenteAtivo = true;
@@ -287,62 +330,72 @@ export default function Pgr() {
   }, []);
 
   const riscosFiltrados =
-    useMemo(() => {
-      const termo =
-        pesquisa
-          .trim()
-          .toLowerCase();
+  useMemo(() => {
+    const termo =
+      pesquisa
+        .trim()
+        .toLowerCase();
 
-      return riscos.filter(
-        (risco) => {
-          const correspondePesquisa =
-            !termo ||
-            risco.setor
-              .toLowerCase()
-              .includes(termo) ||
-            risco.atividade
-              .toLowerCase()
-              .includes(termo) ||
-            risco.perigo
-              .toLowerCase()
-              .includes(termo) ||
-            risco.categoria
-              .toLowerCase()
-              .includes(termo) ||
-            risco.responsavel
-              .toLowerCase()
-              .includes(termo);
+    return riscos.filter(
+      (risco) => {
+        const correspondePesquisa =
+          !termo ||
+          risco.setor
+            .toLowerCase()
+            .includes(termo) ||
+          risco.atividade
+            .toLowerCase()
+            .includes(termo) ||
+          risco.perigo
+            .toLowerCase()
+            .includes(termo) ||
+          risco.categoria
+            .toLowerCase()
+            .includes(termo) ||
+          risco.responsavel
+            .toLowerCase()
+            .includes(termo);
 
-          const correspondeCategoria =
-            !filtroCategoria ||
-            risco.categoria ===
-              filtroCategoria;
+        const correspondeCategoria =
+          !filtroCategoria ||
+          risco.categoria ===
+            filtroCategoria;
 
-          const correspondeClassificacao =
-            !filtroClassificacao ||
-            risco.classificacao ===
-              filtroClassificacao;
+        const correspondeClassificacao =
+          !filtroClassificacao ||
+          risco.classificacao ===
+            filtroClassificacao;
 
-          const correspondeStatus =
-            !filtroStatus ||
-            risco.status ===
-              filtroStatus;
+        const correspondeStatus =
+          !filtroStatus ||
+          risco.status ===
+            filtroStatus;
 
-          return (
-            correspondePesquisa &&
-            correspondeCategoria &&
-            correspondeClassificacao &&
-            correspondeStatus
-          );
-        }
-      );
-    }, [
-      riscos,
-      pesquisa,
-      filtroCategoria,
-      filtroClassificacao,
-      filtroStatus,
-    ]);
+        const correspondeGhe =
+          !filtroGhe ||
+          (filtroGhe === "sem"
+            ? typeof risco.gheId !==
+              "number"
+            : risco.gheId ===
+              Number(filtroGhe));
+
+        return (
+          correspondePesquisa &&
+          correspondeCategoria &&
+          correspondeClassificacao &&
+          correspondeStatus &&
+          correspondeGhe
+        );
+      }
+    );
+  }, [
+    riscos,
+    pesquisa,
+    filtroCategoria,
+    filtroClassificacao,
+    filtroStatus,
+    filtroGhe,
+  ]);
 
   const totalCriticos =
     riscos.filter(
@@ -372,11 +425,12 @@ export default function Pgr() {
         "Pendente"
     ).length;
 
-  const filtrosAtivos =
+ const filtrosAtivos =
     pesquisa.trim() !== "" ||
     filtroCategoria !== "" ||
     filtroClassificacao !== "" ||
-    filtroStatus !== "";
+    filtroStatus !== "" ||
+    filtroGhe !== "";
 
   function abrirNovoRisco() {
     setEditando(null);
@@ -544,6 +598,7 @@ export default function Pgr() {
     setFiltroCategoria("");
     setFiltroClassificacao("");
     setFiltroStatus("");
+    setFiltroGhe("");
   }
 
   return (
@@ -716,6 +771,50 @@ export default function Pgr() {
         </div>
       </section>
 
+      {riscosSemGhe.length > 0 && ghesAtivos.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 18,
+            padding: "13px 15px",
+            border: "1px solid #BFDBFE",
+            borderRadius: 12,
+            background: "#EFF6FF",
+            color: "#1E3A8A",
+            fontSize: "calc(12px * var(--sk-text-scale, 1))",
+            fontWeight: 650,
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Layers3 size={17} />
+            {riscosSemGhe.length} risco(s) ainda sem GHE. Vincule-os para que
+            apareçam no LTCAT e no PPP.
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setPainelGheAberto(true)}
+            style={{
+              padding: "8px 12px",
+              border: "1px solid #93C5FD",
+              borderRadius: 9,
+              background: "#FFFFFF",
+              color: "#1D4ED8",
+              fontFamily: "inherit",
+              fontSize: "calc(11px * var(--sk-text-scale, 1))",
+              fontWeight: 750,
+              cursor: "pointer",
+            }}
+          >
+            Vincular riscos a um GHE
+          </button>
+        </div>
+      )}
+
       <section className="pgr-inventory-card">
         <div className="pgr-section-header">
           <div>
@@ -866,6 +965,20 @@ export default function Pgr() {
                 Concluído
               </option>
             </select>
+
+            <select
+              value={filtroGhe}
+              onChange={(event) => setFiltroGhe(event.target.value)}
+            >
+              <option value="">Todos os GHEs</option>
+              <option value="sem">Sem GHE</option>
+
+              {ghes.map((ghe) => (
+                <option key={ghe.id} value={ghe.id}>
+                  {ghe.codigo} - {ghe.nome}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="pgr-filter-footer">
@@ -914,6 +1027,9 @@ export default function Pgr() {
                 onExcluir={
                   excluirRisco
                 }
+                gheRotulos={
+                  gheRotulos
+                }
               />
             </div>
           )}
@@ -925,8 +1041,23 @@ export default function Pgr() {
         editingItem={editando}
         onClose={fecharDrawer}
         onSave={salvarRisco}
+        ghes={ghes}
       />
 
+{painelGheAberto && (
+        <VinculoGhePainel
+          riscos={riscosSemGhe}
+          ghes={ghesAtivos}
+          onFechar={() => setPainelGheAberto(false)}
+          onVinculado={(ids, gheId) =>
+            setRiscos((lista) =>
+              lista.map((risco) =>
+                ids.includes(risco.id) ? { ...risco, gheId } : risco
+              )
+            )
+          }
+        />
+      )}
       <style>
         {pgrStyles}
       </style>
@@ -1492,7 +1623,7 @@ const pgrStyles = `
     display: grid;
     grid-template-columns:
       minmax(260px, 2fr)
-      repeat(3, minmax(155px, 1fr));
+      repeat(4, minmax(140px, 1fr));
     gap: 10px;
   }
 

@@ -31,6 +31,7 @@ export interface PeriodoProfissional {
   cbo: string;
   atividades: string;
   observacoes: string;
+  gheId: number | null;
 }
 
 export type PeriodoProfissionalEntrada = Omit<PeriodoProfissional, "id">;
@@ -57,6 +58,8 @@ export interface ExposicaoPpp {
   responsavelNome: string;
   responsavelRegistro: string;
   observacoes: string;
+  gheId: number | null;
+  ltcatAvaliacaoId: number | null;
 }
 
 export type ExposicaoPppEntrada = Omit<ExposicaoPpp, "id">;
@@ -67,6 +70,7 @@ export interface RiscoPgrResumo {
   atividade: string;
   perigo: string;
   categoria: string;
+  gheId: number | null;
 }
 
 export interface EpiResumo {

@@ -33,6 +33,7 @@ import {
   Activity,
   Users,
   CalendarClock,
+  Layers3,
 } from "lucide-react";
 
 import PageHeader from "../components/ui/PageHeader";
@@ -48,7 +49,12 @@ import {
   listarDocumentos,
   listarRevisoes,
 } from "../services/ltcatService";
-import { listarPeriodos } from "../services/pppService";
+import {
+  listarPeriodos,
+  listarRiscosPgr,
+} from "../services/pppService";
+import { listarGhes } from "../services/gheService";
+import { listarAvaliacoes } from "../services/ltcatAvaliacoesService";
 import { hojeISO, somarDias } from "../utils/datas";
 
 
@@ -126,6 +132,9 @@ interface ResumoSaude {
   documentosSemVigente: number;
   ativosSemHistorico: number;
   cadastrosIncompletos: number;
+  riscosSemGhe: number;
+  ghesSemTrabalhadores: number;
+  ghesSemAvaliacao: number;
 }
 
 const coresRisco: Record<
@@ -453,12 +462,18 @@ export default function Dashboard() {
         resDocumentos,
         resRevisoes,
         resPeriodos,
+        resGhes,
+        resRiscos,
+        resAvaliacoes,
       ] = await Promise.all([
         listarAfastamentos(),
         listarFuncionarios(),
         listarDocumentos(),
         listarRevisoes(),
         listarPeriodos(),
+        listarGhes(),
+        listarRiscosPgr(),
+        listarAvaliacoes(),
       ]);
 
       if (!componenteAtivo) {
@@ -470,7 +485,10 @@ export default function Dashboard() {
         !resFuncionarios.data ||
         !resDocumentos.data ||
         !resRevisoes.data ||
-        !resPeriodos.data
+        !resPeriodos.data ||
+        !resGhes.data ||
+        !resRiscos.data ||
+        !resAvaliacoes.data
       ) {
         setResumoSaude(null);
         setErroSaude(true);
@@ -482,6 +500,9 @@ export default function Dashboard() {
       const documentosSaude = resDocumentos.data;
       const revisoesSaude = resRevisoes.data;
       const periodosSaude = resPeriodos.data;
+      const ghesSaude = resGhes.data;
+      const riscosSaude = resRiscos.data;
+      const avaliacoesSaude = resAvaliacoes.data;
 
       const hoje = hojeISO();
       const limite = somarDias(hoje, 30);
@@ -492,6 +513,10 @@ export default function Dashboard() {
 
       const ativos = funcionariosSaude.filter(
         (item) => item.situacao === "ativo"
+      );
+
+      const ghesAtivos = ghesSaude.filter(
+        (ghe) => ghe.situacao === "ativo"
       );
 
       setResumoSaude({
@@ -531,6 +556,23 @@ export default function Dashboard() {
 
         cadastrosIncompletos: ativos.filter(
           (funcionario) => !funcionario.setor || !funcionario.funcao
+        ).length,
+
+        riscosSemGhe: riscosSaude.filter((risco) => risco.gheId === null)
+          .length,
+
+        ghesSemTrabalhadores: ghesAtivos.filter(
+          (ghe) =>
+            !periodosSaude.some(
+              (periodo) =>
+                periodo.gheId === ghe.id &&
+                periodo.dataInicio <= hoje &&
+                (periodo.dataFim === "" || periodo.dataFim >= hoje)
+            )
+        ).length,
+
+        ghesSemAvaliacao: ghesAtivos.filter(
+          (ghe) => !avaliacoesSaude.some((item) => item.gheId === ghe.id)
         ).length,
       });
 
@@ -1751,6 +1793,24 @@ export default function Dashboard() {
                 cor="#64748B"
               />
 
+            <ResumoLinha
+                titulo="Riscos do PGR sem GHE"
+                valor={resumoSaude.riscosSemGhe}
+                cor="#F59E0B"
+              />
+
+              <ResumoLinha
+                titulo="GHEs ativos sem trabalhadores hoje"
+                valor={resumoSaude.ghesSemTrabalhadores}
+                cor="#64748B"
+              />
+
+              <ResumoLinha
+                titulo="GHEs ativos sem avaliação no LTCAT"
+                valor={resumoSaude.ghesSemAvaliacao}
+                cor="#DC2626"
+              />
+
               <button
                 type="button"
                 onClick={() => navigate("/ltcat")}
@@ -1883,6 +1943,14 @@ export default function Dashboard() {
             icon={<ClipboardList size={20} />}
             onClick={() =>
               navigate("/ppp")
+            }
+           />
+
+          <Atalho
+            titulo="GHE"
+            icon={<Layers3 size={20} />}
+            onClick={() =>
+              navigate("/ghe")
             }
           />
         </div>

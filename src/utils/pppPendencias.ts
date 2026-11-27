@@ -100,6 +100,14 @@ export function calcularPendencias(ctx: ContextoPendencias): Pendencia[] {
           texto: `${rotulo}: atividades exercidas não descritas.`,
         });
       }
+
+      if (periodo.gheId === null) {
+        lista.push({
+          tipo: "conferencia",
+          texto: `${rotulo}: sem GHE vinculado (necessário para sugerir condições ambientais a partir do PGR e do LTCAT).`,
+        });
+      }
+
     });
 
     for (let i = 0; i < ordenados.length - 1; i++) {

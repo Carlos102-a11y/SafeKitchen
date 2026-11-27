@@ -16,6 +16,7 @@ import {
     Eye,
     FileBadge,
     FileText,
+    Layers3,
     Pencil,
     Plus,
     Search,
@@ -33,6 +34,7 @@ import {
   
   import { useAuth } from "../contexts/AuthContext";
   import { useViewportWidth } from "../hooks/useViewportWidth";
+  import LtcatAvaliacoes from "../components/ltcat/LtcatAvaliacoes";
   
   import {
     anexarArquivo,
@@ -51,6 +53,7 @@ import {
   import {
     ROTULO_PROFISSAO,
     ROTULO_SITUACAO_REVISAO,
+    ROTULO_TEMPORALIDADE,
   } from "../models/Ltcat";
   
   import type {
@@ -60,6 +63,7 @@ import {
     RevisaoLtcat,
     RevisaoLtcatEntrada,
     SituacaoRevisao,
+    Temporalidade,
   } from "../models/Ltcat";
   
   import { formatarData, hojeISO } from "../utils/datas";
@@ -98,6 +102,9 @@ import {
       responsavelNome: "",
       responsavelProfissao: "",
       registroProfissional: "",
+      temporalidade: "nao_informada",
+      motivoRevisao: "",
+      artRrtNumero: "",
       observacoes: "",
     };
   }
@@ -114,6 +121,9 @@ import {
       responsavelNome: revisao.responsavelNome,
       responsavelProfissao: revisao.responsavelProfissao,
       registroProfissional: revisao.registroProfissional,
+      temporalidade: revisao.temporalidade,
+      motivoRevisao: revisao.motivoRevisao,
+      artRrtNumero: revisao.artRrtNumero,
       observacoes: revisao.observacoes,
     };
   }
@@ -254,7 +264,8 @@ import {
     const [filtroEstabelecimento, setFiltroEstabelecimento] = useState("");
   
     const [detalheId, setDetalheId] = useState<number | null>(null);
-  
+    const [avaliacoesRevisao, setAvaliacoesRevisao] = useState<RevisaoLtcat | null>(null);
+    
     const [docAberto, setDocAberto] = useState(false);
     const [editandoDoc, setEditandoDoc] = useState<DocumentoLtcat | null>(null);
     const [formDoc, setFormDoc] =
@@ -1164,6 +1175,25 @@ import {
                             {revisao.registroProfissional || "Não informado"}
                           </strong>
                         </div>
+
+                        <div>
+                        <span>Temporalidade</span>
+                        <strong>{ROTULO_TEMPORALIDADE[revisao.temporalidade]}</strong>
+                      </div>
+
+                      {revisao.artRrtNumero && (
+                        <div>
+                          <span>ART/RRT</span>
+                          <strong>{revisao.artRrtNumero}</strong>
+                        </div>
+                      )}
+
+                      {revisao.motivoRevisao && (
+                        <div>
+                          <span>Motivo da revisão</span>
+                          <strong>{revisao.motivoRevisao}</strong>
+                        </div>
+                      )}
   
                         <div>
                           <span>Arquivo</span>
@@ -1215,6 +1245,16 @@ import {
                           <Pencil size={14} />
                           Editar revisão
                         </button>
+
+                        <button
+                        type="button"
+                        className="mod-small-btn"
+                        onClick={() => setAvaliacoesRevisao(revisao)}
+                      >
+                        <Layers3 size={14} />
+                        Avaliações por GHE
+                      </button>
+                      
                       </div>
                     </div>
                   ))}
@@ -2025,6 +2065,86 @@ import {
                   </div>
                 </section>
   
+                <section className="mod-form-section">
+                <div className="mod-form-section-header">
+                  <span>+</span>
+
+                  <div>
+                    <h3>Dados do documento</h3>
+                    <p>Rastreabilidade conforme consta no laudo. Opcional.</p>
+                  </div>
+                </div>
+
+                <div className="mod-field">
+                  <label htmlFor="rev-temporalidade">
+                    Temporalidade do levantamento
+                  </label>
+
+                  <select
+                    id="rev-temporalidade"
+                    className="mod-input"
+                    value={formRev.temporalidade}
+                    onChange={(e) =>
+                      setFormRev((atual) => ({
+                        ...atual,
+                        temporalidade: e.target.value as Temporalidade,
+                      }))
+                    }
+                  >
+                    <option value="nao_informada">Não informada</option>
+                    <option value="contemporaneo">
+                      Contemporâneo ao período trabalhado
+                    </option>
+                    <option value="extemporaneo">Extemporâneo</option>
+                  </select>
+
+                  <small>
+                    Em levantamento extemporâneo, confira se o próprio laudo
+                    declara que não houve alteração no ambiente de trabalho.
+                  </small>
+                </div>
+
+                <div className="mod-field">
+                  <label htmlFor="rev-motivo">Motivo da revisão</label>
+
+                  <textarea
+                    id="rev-motivo"
+                    className="mod-input mod-textarea"
+                    rows={2}
+                    maxLength={300}
+                    placeholder="Ex.: mudança de layout, troca de equipamentos ou de proteção coletiva"
+                    value={formRev.motivoRevisao}
+                    onChange={(e) =>
+                      setFormRev((atual) => ({
+                        ...atual,
+                        motivoRevisao: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="mod-field">
+                  <label htmlFor="rev-art">
+                    Nº do documento de responsabilidade técnica (ART/RRT)
+                  </label>
+
+                  <input
+                    id="rev-art"
+                    className="mod-input"
+                    type="text"
+                    maxLength={60}
+                    placeholder="Somente o número do documento"
+                    value={formRev.artRrtNumero}
+                    onChange={(e) =>
+                      setFormRev((atual) => ({
+                        ...atual,
+                        artRrtNumero: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              </section>
+
                 {editandoRev && (
                   <section className="mod-form-section">
                     <div className="mod-form-section-header">
@@ -2132,7 +2252,21 @@ import {
               </footer>
             </aside>
           </div>
-        )}
+)}
+{avaliacoesRevisao && (
+  <LtcatAvaliacoes
+    revisao={avaliacoesRevisao}
+    tituloDocumento={
+      documentos.find(
+        (documento) => documento.id === avaliacoesRevisao.documentoId
+      )?.titulo ?? "LTCAT"
+    }
+    outrasRevisoes={(
+      revisoesPorDocumento.get(avaliacoesRevisao.documentoId) ?? []
+    ).filter((item) => item.id !== avaliacoesRevisao.id)}
+    onFechar={() => setAvaliacoesRevisao(null)}
+  />
+)}
       </main>
     );
   }

@@ -22,6 +22,7 @@ import Funcionarios from "../pages/Funcionarios";
 import Afastamentos from "../pages/Afastamentos";
 import Ltcat from "../pages/Ltcat";
 import Ppp from "../pages/Ppp";
+import GhePagina from "../pages/Ghe";
 
 import Login from "../pages/Login";
 import Cadastro from "../pages/Cadastro";
@@ -83,6 +84,11 @@ export default function AppRoutes() {
          <Route
             path="/ppp"
             element={<Ppp />}
+          />
+
+         <Route
+            path="/ghe"
+            element={<GhePagina />}
           />
 
           <Route

@@ -7,6 +7,7 @@ import {
 } from "../models/Afastamento";
 import type { Funcionario } from "../models/Funcionario";
 import type { DocumentoLtcat, RevisaoLtcat } from "../models/Ltcat";
+import type { Ghe } from "../models/Ghe";
 import { ROTULO_SITUACAO_REVISAO } from "../models/Ltcat";
 import type {
   AcidenteFuncionario,
@@ -37,6 +38,7 @@ export interface DadosRelatorioPpp {
   documentosPorId: Map<number, DocumentoLtcat>;
   riscosPorId: Map<number, RiscoPgrResumo>;
   episPorId: Map<number, EpiResumo>;
+  ghesPorId: Map<number, Ghe>;
   afastamentos: Afastamento[];
   acidentes: AcidenteFuncionario[];
 }
@@ -309,10 +311,16 @@ export function gerarRelatorioPpp(dados: DadosRelatorioPpp) {
     y = tabela(
       doc,
       y,
-      ["Período", "Setor", "Função", "CBO", "Atividades exercidas"],
+      ["Período", "Setor / GHE", "Função", "CBO", "Atividades exercidas"],
       ordenados.map((periodo) => [
-        textoIntervalo(periodo.dataInicio, periodo.dataFim),
-        periodo.setor || "Não informado",
+        [
+          periodo.setor || "Não informado",
+          periodo.gheId !== null
+            ? (dados.ghesPorId.get(periodo.gheId)?.codigo ?? "")
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" - "),
         periodo.funcao || "Não informado",
         periodo.cbo || "Não informado",
         periodo.atividades || "Não informado",
@@ -344,6 +352,18 @@ export function gerarRelatorioPpp(dados: DadosRelatorioPpp) {
       const epi = exposicao.epiId !== null ? dados.episPorId.get(exposicao.epiId) : undefined;
 
       y = campo(doc, y, "Setor e atividade", [exposicao.setor, exposicao.atividade].filter(Boolean).join(" - "));
+            y = campo(
+        doc,
+        y,
+        "GHE",
+        exposicao.gheId !== null
+          ? (() => {
+              const ghe = dados.ghesPorId.get(exposicao.gheId);
+
+              return ghe ? `${ghe.codigo} - ${ghe.nome}` : "";
+            })()
+          : ""
+      );
       y = campo(doc, y, "Tipo de agente", ROTULO_TIPO_AGENTE[exposicao.tipoAgente]);
       y = campo(doc, y, "Agente", exposicao.tipoAgente === "ausencia" ? "Não se aplica" : exposicao.agente);
       y = campo(doc, y, "Avaliação", ROTULO_TIPO_AVALIACAO[exposicao.tipoAvaliacao]);

@@ -40,6 +40,7 @@ interface PeriodoRow {
   cbo: string;
   atividades: string;
   observacoes: string;
+  ghe_id: number | null;
 }
 
 interface ExposicaoRow {
@@ -64,6 +65,8 @@ interface ExposicaoRow {
   responsavel_nome: string;
   responsavel_registro: string;
   observacoes: string;
+  ghe_id: number | null;
+  ltcat_avaliacao_id: number | null;
 }
 
 interface RiscoRow {
@@ -72,6 +75,7 @@ interface RiscoRow {
   atividade: string;
   perigo: string;
   categoria: string;
+  ghe_id: number | null;
 }
 
 interface AcidenteRow {
@@ -87,10 +91,10 @@ const CAMPOS_CADASTRO =
   "id, funcionario_id, cpf, nit, data_nascimento, observacoes";
 
 const CAMPOS_PERIODO =
-  "id, funcionario_id, data_inicio, data_fim, setor, funcao, cbo, atividades, observacoes";
+  "id, funcionario_id, data_inicio, data_fim, setor, funcao, cbo, atividades, observacoes, ghe_id";
 
 const CAMPOS_EXPOSICAO =
-  "id, funcionario_id, periodo_inicio, periodo_fim, setor, atividade, tipo_agente, agente, tipo_avaliacao, resultado, unidade, metodologia, medidas_coletivas, epi_id, epi_eficaz, ltcat_revisao_id, pgr_id, fonte_descricao, responsavel_nome, responsavel_registro, observacoes";
+  "id, funcionario_id, periodo_inicio, periodo_fim, setor, atividade, tipo_agente, agente, tipo_avaliacao, resultado, unidade, metodologia, medidas_coletivas, epi_id, epi_eficaz, ltcat_revisao_id, pgr_id, fonte_descricao, responsavel_nome, responsavel_registro, observacoes, ghe_id, ltcat_avaliacao_id";
 
 /* CONVERSORES */
 
@@ -116,6 +120,7 @@ function converterPeriodo(linha: PeriodoRow): PeriodoProfissional {
     cbo: linha.cbo ?? "",
     atividades: linha.atividades ?? "",
     observacoes: linha.observacoes ?? "",
+    gheId: linha.ghe_id ?? null,
   };
 }
 
@@ -142,6 +147,8 @@ function converterExposicao(linha: ExposicaoRow): ExposicaoPpp {
     responsavelNome: linha.responsavel_nome ?? "",
     responsavelRegistro: linha.responsavel_registro ?? "",
     observacoes: linha.observacoes ?? "",
+    gheId: linha.ghe_id ?? null,
+    ltcatAvaliacaoId: linha.ltcat_avaliacao_id ?? null,
   };
 }
 
@@ -166,6 +173,7 @@ function payloadPeriodo(entrada: PeriodoProfissionalEntrada) {
     cbo: entrada.cbo.trim(),
     atividades: entrada.atividades.trim(),
     observacoes: entrada.observacoes.trim(),
+    ghe_id: entrada.gheId,
   };
 }
 
@@ -191,6 +199,8 @@ function payloadExposicao(entrada: ExposicaoPppEntrada) {
     responsavel_nome: entrada.responsavelNome.trim(),
     responsavel_registro: entrada.responsavelRegistro.trim(),
     observacoes: entrada.observacoes.trim(),
+    ghe_id: entrada.gheId,
+    ltcat_avaliacao_id: entrada.ltcatAvaliacaoId,
   };
 }
 
@@ -473,7 +483,7 @@ export async function listarRiscosPgr(): Promise<
 > {
   const { data, error } = await supabase
     .from("pgr")
-    .select("id, setor, atividade, perigo, categoria")
+    .select("id, setor, atividade, perigo, categoria, ghe_id")
     .order("setor", { ascending: true });
 
   if (error) {
@@ -487,6 +497,7 @@ export async function listarRiscosPgr(): Promise<
       atividade: linha.atividade,
       perigo: linha.perigo,
       categoria: linha.categoria,
+      gheId: linha.ghe_id ?? null,
     })),
     erro: null,
   };

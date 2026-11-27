@@ -9,6 +9,7 @@ import type {
   RevisaoLtcat,
   RevisaoLtcatEntrada,
   SituacaoRevisao,
+  Temporalidade,
 } from "../models/Ltcat";
 
 import type { ResultadoServico } from "./funcionariosService";
@@ -40,6 +41,9 @@ interface RevisaoRow {
   responsavel_nome: string;
   responsavel_profissao: ProfissaoResponsavel;
   registro_profissional: string;
+  temporalidade: Temporalidade;
+  motivo_revisao: string;
+  art_rrt_numero: string;
   vigencia_validada_em: string | null;
   vigencia_validada_por: string;
   arquivo_path: string | null;
@@ -51,7 +55,7 @@ interface RevisaoRow {
 const CAMPOS_DOCUMENTO = "id, titulo, estabelecimento, abrangencia, observacoes";
 
 const CAMPOS_REVISAO =
-  "id, documento_id, numero, situacao, data_elaboracao, data_revisao, periodo_inicio, periodo_fim, responsavel_nome, responsavel_profissao, registro_profissional, vigencia_validada_em, vigencia_validada_por, arquivo_path, arquivo_nome, arquivo_tamanho, observacoes";
+  "id, documento_id, numero, situacao, data_elaboracao, data_revisao, periodo_inicio, periodo_fim, responsavel_nome, responsavel_profissao, registro_profissional, temporalidade, motivo_revisao, art_rrt_numero, vigencia_validada_em, vigencia_validada_por, arquivo_path, arquivo_nome, arquivo_tamanho, observacoes";
 
 function converterDocumento(linha: DocumentoRow): DocumentoLtcat {
   return {
@@ -76,6 +80,9 @@ function converterRevisao(linha: RevisaoRow): RevisaoLtcat {
     responsavelNome: linha.responsavel_nome ?? "",
     responsavelProfissao: linha.responsavel_profissao ?? "",
     registroProfissional: linha.registro_profissional ?? "",
+    temporalidade: linha.temporalidade ?? "nao_informada",
+    motivoRevisao: linha.motivo_revisao ?? "",
+    artRrtNumero: linha.art_rrt_numero ?? "",
     vigenciaValidadaEm: linha.vigencia_validada_em ?? "",
     vigenciaValidadaPor: linha.vigencia_validada_por ?? "",
     arquivoPath: linha.arquivo_path ?? "",
@@ -104,6 +111,9 @@ function payloadRevisao(entrada: RevisaoLtcatEntrada) {
     responsavel_nome: entrada.responsavelNome.trim(),
     responsavel_profissao: entrada.responsavelProfissao,
     registro_profissional: entrada.registroProfissional.trim(),
+    temporalidade: entrada.temporalidade,
+    motivo_revisao: entrada.motivoRevisao.trim(),
+    art_rrt_numero: entrada.artRrtNumero.trim(),
     observacoes: entrada.observacoes.trim(),
   };
 }

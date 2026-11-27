@@ -20,12 +20,14 @@ import Input from "../ui/Input";
 import Badge from "../ui/Badge";
 
 import type { PgrItem } from "../../models/Pgr";
+import type { Ghe } from "../../models/Ghe";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onSave: (risco: PgrItem) => void;
   editingItem: PgrItem | null;
+  ghes: Ghe[];
 }
 
 const riscoInicial: PgrItem = {
@@ -54,6 +56,8 @@ const riscoInicial: PgrItem = {
   prazo: "",
 
   status: "Pendente",
+
+  gheId: null,
 };
 
 export default function PgrDrawer({
@@ -61,6 +65,7 @@ export default function PgrDrawer({
   onClose,
   onSave,
   editingItem,
+  ghes,
 }: Props) {
   const [risco, setRisco] =
     useState<PgrItem>(
@@ -176,6 +181,23 @@ export default function PgrDrawer({
 
   if (!open) {
     return null;
+  }
+
+  function selecionarGhe(valor: string) {
+    if (!valor) {
+      setRisco((anterior) => ({ ...anterior, gheId: null }));
+      return;
+    }
+
+    const id = Number(valor);
+
+    const ghe = ghes.find((item) => item.id === id);
+
+    setRisco((anterior) => ({
+      ...anterior,
+      gheId: id,
+      setor: anterior.setor.trim() || ghe?.setor || "",
+    }));
   }
 
   function salvar() {
@@ -346,6 +368,71 @@ export default function PgrDrawer({
                 "Acidente",
               ]}
             />
+
+<div
+              style={{
+                width: "100%",
+                minWidth: 0,
+                marginBottom: 18,
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              <label
+                style={{
+                  color: "#334155",
+                  fontSize: "calc(13px * var(--sk-text-scale, 1))",
+                  fontWeight: 650,
+                }}
+              >
+                GHE (grupo de exposição)
+              </label>
+
+              <select
+                value={risco.gheId ?? ""}
+                onChange={(e) => selecionarGhe(e.target.value)}
+                style={{
+                  width: "100%",
+                  minWidth: 0,
+                  height: 46,
+                  padding: "0 13px",
+                  boxSizing: "border-box",
+                  border: "1px solid #CBD5E1",
+                  borderRadius: 11,
+                  background: "#FFFFFF",
+                  color: "#0F172A",
+                  fontFamily: "inherit",
+                  fontSize: "calc(13px * var(--sk-text-scale, 1))",
+                  outline: "none",
+                  cursor: "pointer",
+                }}
+              >
+                <option value="">Sem GHE</option>
+
+                {ghes
+                  .filter(
+                    (ghe) =>
+                      ghe.situacao === "ativo" || ghe.id === risco.gheId
+                  )
+                  .map((ghe) => (
+                    <option key={ghe.id} value={ghe.id}>
+                      {ghe.codigo} - {ghe.nome}
+                    </option>
+                  ))}
+              </select>
+
+              <span
+                style={{
+                  color: "#94A3B8",
+                  fontSize: "calc(10px * var(--sk-text-scale, 1))",
+                  lineHeight: 1.4,
+                }}
+              >
+                Opcional. O GHE permite relacionar este risco ao LTCAT e ao
+                PPP. Cada GHE tem as suas próprias entradas de risco.
+              </span>
+            </div>
           </Secao>
 
           {/* AVALIAÇÃO */}
