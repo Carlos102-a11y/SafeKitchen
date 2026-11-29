@@ -8,6 +8,8 @@ import {
 import Sidebar from "../components/Sidebar";
 import ProtectedRoute from "../components/auth/ProtectedRoute";
 
+import { useAuth } from "../contexts/AuthContext";
+
 import Dashboard from "../pages/Dashboard";
 import Pgr from "../pages/Pgr";
 import Riscos from "../pages/Riscos";
@@ -26,6 +28,8 @@ import GhePagina from "../pages/Ghe";
 
 import Login from "../pages/Login";
 import Cadastro from "../pages/Cadastro";
+import EsqueciSenha from "../pages/EsqueciSenha";
+import RedefinirSenha from "../pages/RedefinirSenha";
 
 export default function AppRoutes() {
   return (
@@ -42,84 +46,96 @@ export default function AppRoutes() {
         element={<Cadastro />}
       />
 
+      <Route
+        path="/esqueci-senha"
+        element={<EsqueciSenha />}
+      />
+
+      <Route
+        path="/redefinir-senha"
+        element={<RedefinirSenha />}
+      />
+
       {/* ROTAS PROTEGIDAS */}
 
-      <Route element={<ProtectedRoute />}>
-        <Route element={<SistemaLayout />}>
-          <Route
-            path="/"
-            element={<Dashboard />}
-          />
+      <Route element={<BloqueioRecuperacao />}>
+        <Route element={<ProtectedRoute />}>
+          <Route element={<SistemaLayout />}>
+            <Route
+              path="/"
+              element={<Dashboard />}
+            />
 
-          <Route
-            path="/pgr"
-            element={<Pgr />}
-          />
+            <Route
+              path="/pgr"
+              element={<Pgr />}
+            />
 
-          <Route
-            path="/riscos"
-            element={<Riscos />}
-          />
+            <Route
+              path="/riscos"
+              element={<Riscos />}
+            />
 
-          <Route
-            path="/acidentes"
-            element={<Acidentes />}
-          />
+            <Route
+              path="/acidentes"
+              element={<Acidentes />}
+            />
 
-         <Route
-            path="/funcionarios"
-            element={<Funcionarios />}
-          />
+            <Route
+              path="/funcionarios"
+              element={<Funcionarios />}
+            />
 
-         <Route
-            path="/afastamentos"
-            element={<Afastamentos />}
-          />
+            <Route
+              path="/ghe"
+              element={<GhePagina />}
+            />
 
-         <Route
-            path="/ltcat"
-            element={<Ltcat />}
-          />
+            <Route
+              path="/afastamentos"
+              element={<Afastamentos />}
+            />
 
-         <Route
-            path="/ppp"
-            element={<Ppp />}
-          />
+            <Route
+              path="/ltcat"
+              element={<Ltcat />}
+            />
 
-         <Route
-            path="/ghe"
-            element={<GhePagina />}
-          />
+            <Route
+              path="/ppp"
+              element={<Ppp />}
+            />
 
-          <Route
-            path="/epis"
-            element={<Epis />}
-          />
+            <Route
+              path="/epis"
+              element={<Epis />}
+            />
 
-          <Route
-            path="/checklists"
-            element={<Checklists />}
-          />
+            <Route
+              path="/checklists"
+              element={<Checklists />}
+            />
 
-          <Route
-            path="/dds"
-            element={<DDS />}
-          />
+            <Route
+              path="/dds"
+              element={<DDS />}
+            />
 
-          <Route
-            path="/auditorias"
-            element={<Auditorias />}
-          />
+            <Route
+              path="/auditorias"
+              element={<Auditorias />}
+            />
 
-          <Route
-            path="/suporte"
-            element={<Suporte />}
-          />
+            <Route
+              path="/suporte"
+              element={<Suporte />}
+            />
 
-          <Route
-            path="/perfil"
-            element={<Perfil />}
-          />
+            <Route
+              path="/perfil"
+              element={<Perfil />}
+            />
+          </Route>
         </Route>
       </Route>
 
@@ -136,6 +152,25 @@ export default function AppRoutes() {
       />
     </Routes>
   );
+}
+
+/*
+ * Durante a recuperação de senha o link já cria uma sessão. Enquanto a nova
+ * senha não for definida, as áreas privadas ficam bloqueadas.
+ */
+function BloqueioRecuperacao() {
+  const { recuperacaoPendente } = useAuth();
+
+  if (recuperacaoPendente) {
+    return (
+      <Navigate
+        to="/redefinir-senha"
+        replace
+      />
+    );
+  }
+
+  return <Outlet />;
 }
 
 function SistemaLayout() {

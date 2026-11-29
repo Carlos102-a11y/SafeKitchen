@@ -369,6 +369,12 @@ export default function Login() {
               </div>
             </div>
 
+            <div className="auth-login-forgot">
+              <Link to="/esqueci-senha">
+                Esqueceu sua senha?
+              </Link>
+            </div>
+
             {erro && (
               <div
                 className="auth-login-error"
@@ -498,7 +504,7 @@ function traduzirErroLogin(
   return "Não foi possível realizar o login. Tente novamente.";
 }
 
-const loginStyles = `
+export const loginStyles = `
   .auth-login-page {
     width: 100%;
     min-width: 0;
@@ -988,6 +994,23 @@ const loginStyles = `
     font-size: calc(9.5px * var(--sk-text-scale, 1));
     line-height: 1.45;
     text-align: center;
+  }
+
+    .auth-login-forgot {
+    margin-top: -10px;
+    text-align: right;
+  }
+
+  .auth-login-forgot a {
+    color: #2563eb;
+    font-size: calc(11px * var(--sk-text-scale, 1));
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .auth-login-forgot a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .auth-login-form-footer {

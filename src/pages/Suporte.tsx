@@ -23,6 +23,9 @@ import {
   Search,
   ShieldCheck,
   TriangleAlert,
+  CalendarClock,
+  Layers3,
+  Users,
 } from "lucide-react";
 
 import type { LucideIcon } from "lucide-react";
@@ -52,19 +55,23 @@ const guias: Guia[] = [
       "indicadores",
       "alertas",
       "resumo",
+      "saúde ocupacional",
+      "relatório",
     ],
     passos: [
       "Acesse o Dashboard pelo menu lateral.",
       "Consulte os indicadores gerais de riscos, EPIs, checklists, DDS, auditorias e ocorrências.",
+      "Na seção Saúde Ocupacional, acompanhe afastamentos em andamento, retornos previstos, pendências de LTCAT, funcionários sem histórico profissional, riscos sem GHE e GHEs sem trabalhadores ou sem avaliação.",
       "Observe os alertas de maior prioridade para identificar situações que precisam de acompanhamento.",
-      "Use as informações como apoio para decidir qual módulo deve ser revisado primeiro.",
+      "Use o botão Gerar Relatório para obter o PDF consolidado, que inclui uma página de Saúde Ocupacional sem nomes de funcionários.",
+      "Use os atalhos de Módulos do sistema para abrir diretamente cada área.",
     ],
   },
   {
     id: "pgr",
     titulo: "PGR",
     descricao:
-      "Cadastre riscos, classifique o nível e registre medidas de controle, responsáveis e prazos.",
+      "Cadastre riscos, classifique o nível e registre medidas de controle, responsáveis, prazos e o GHE.",
     rota: "/pgr",
     icon: ShieldCheck,
     palavrasChave: [
@@ -74,13 +81,16 @@ const guias: Guia[] = [
       "probabilidade",
       "severidade",
       "controle",
+      "ghe",
     ],
     passos: [
       "Acesse PGR pelo menu lateral.",
       "Cadastre o setor, a atividade, o perigo e a categoria do risco.",
       "Defina probabilidade e severidade para que o sistema calcule o nível e a classificação do risco.",
+      "Se o risco pertence a um grupo de exposição, escolha o GHE (opcional). O setor é preenchido automaticamente quando estiver vazio.",
       "Informe a medida de controle, o responsável, o prazo e o status da ação.",
-      "Salve o registro e acompanhe sua situação pelo próprio PGR e pela Gestão de Riscos.",
+      "Riscos cadastrados antes do GHE aparecem como Sem GHE. Use o botão Vincular riscos a um GHE para ligá-los em lote, marcando apenas os que pertencem ao grupo.",
+      "Use o filtro por GHE para consultar os riscos de um grupo e acompanhe a situação também pela Gestão de Riscos.",
     ],
   },
   {
@@ -108,7 +118,7 @@ const guias: Guia[] = [
     id: "acidentes",
     titulo: "Acidentes",
     descricao:
-      "Registre acidentes, incidentes e quase acidentes e relacione a ocorrência a um risco do PGR.",
+      "Registre acidentes, incidentes e quase acidentes e relacione a ocorrência a um funcionário e a um risco do PGR.",
     rota: "/acidentes",
     icon: Ambulance,
     palavrasChave: [
@@ -121,10 +131,138 @@ const guias: Guia[] = [
     ],
     passos: [
       "Acesse Acidentes pelo menu lateral.",
-      "Informe os dados da ocorrência, como data, funcionário, setor, tipo e gravidade.",
+      "Informe os dados da ocorrência, como data, hora, tipo e gravidade.",
+      "Escolha o funcionário cadastrado para preencher nome e setor automaticamente. Se digitar o nome manualmente, o vínculo com o cadastro é desfeito.",
       "Quando aplicável, registre afastamento, situação da CAT, causa e ação corretiva.",
       "Se a ocorrência estiver relacionada a um risco já identificado, vincule-a ao respectivo item do PGR.",
-      "Salve e acompanhe o histórico das ocorrências registradas.",
+      "Em ocorrências com afastamento, o botão com ícone de relógio abre os afastamentos vinculados àquele acidente.",
+    ],
+  },
+  {
+    id: "funcionarios",
+    titulo: "Funcionários",
+    descricao:
+      "Cadastre a equipe uma única vez e use o mesmo cadastro em Acidentes, Afastamentos, GHE e PPP.",
+    rota: "/funcionarios",
+    icon: Users,
+    palavrasChave: [
+      "funcionário",
+      "funcionários",
+      "cadastro",
+      "matrícula",
+      "setor",
+      "função",
+      "admissão",
+      "desligado",
+    ],
+    passos: [
+      "Acesse Saúde Ocupacional > Funcionários pelo menu lateral e clique em Novo Funcionário.",
+      "Informe o nome (obrigatório). Matrícula, setor, função e data de admissão podem ser preenchidos depois.",
+      "O sistema avisa quando já existe um funcionário com o mesmo nome e recusa matrículas repetidas.",
+      "Quando alguém sair da empresa, altere a situação para Desligado e informe a data. O histórico é preservado.",
+      "Use a pesquisa e os filtros de situação e setor para localizar pessoas.",
+      "Atenção: funcionário com afastamentos ou histórico profissional não pode ser excluído; marque como desligado. O cadastro guarda apenas identificação e vínculo profissional, sem dados de saúde.",
+    ],
+  },
+  {
+    id: "ghe",
+    titulo: "GHE",
+    descricao:
+      "Agrupe trabalhadores com exposição semelhante e relacione PGR, LTCAT e PPP sem repetir informações.",
+    rota: "/ghe",
+    icon: Layers3,
+    palavrasChave: [
+      "ghe",
+      "grupo homogêneo de exposição",
+      "grupo",
+      "exposição",
+      "trabalhadores",
+      "ambiente",
+    ],
+    passos: [
+      "Acesse Saúde Ocupacional > GHE e clique em Novo GHE.",
+      "Informe o código (por exemplo, GHE 01) e o nome. O sistema sugere o próximo código.",
+      "Preencha setor, estabelecimento, descrição do ambiente e das atividades conforme os documentos técnicos oficiais.",
+      "No PGR, escolha o GHE de cada risco ou use a vinculação em lote para os riscos antigos.",
+      "No detalhe do GHE (ícone de olho), adicione os trabalhadores com as datas e confira as funções, o CBO e os riscos vinculados.",
+      "Se o ambiente mudar de forma relevante, cadastre um novo GHE e arquive o anterior para preservar o histórico. GHE com vínculos não pode ser excluído, apenas arquivado.",
+      "Atenção: o SafeKitchen organiza as informações, mas a definição técnica dos grupos e a avaliação das exposições são do profissional habilitado.",
+    ],
+  },
+  {
+    id: "afastamentos",
+    titulo: "Afastamentos",
+    descricao:
+      "Controle períodos, categorias, retornos previstos e o vínculo opcional com acidentes.",
+    rota: "/afastamentos",
+    icon: CalendarClock,
+    palavrasChave: [
+      "afastamento",
+      "afastamentos",
+      "retorno",
+      "licença",
+      "previsão",
+      "encerrar",
+    ],
+    passos: [
+      "Acesse Saúde Ocupacional > Afastamentos e clique em Novo Afastamento.",
+      "Escolha o funcionário e a categoria: relacionado ao trabalho, não relacionado ou licença e outros afastamentos administrativos.",
+      "Informe a data de início e, se houver, a previsão de retorno. A previsão não é a data real de retorno.",
+      "Para encerrar, altere a situação para Encerrado e informe a data efetiva de retorno. Para cancelar, informe o motivo.",
+      "Se for relacionado ao trabalho, vincule a um acidente registrado (opcional) e navegue entre os dois módulos pelos botões de acesso.",
+      "Acompanhe os indicadores: em andamento, retornos em até 30 dias, previsão vencida e encerrados.",
+      "Atenção: não registre diagnóstico, CID nem informações médicas. Informe apenas onde o documento está arquivado.",
+    ],
+  },
+  {
+    id: "ltcat",
+    titulo: "LTCAT",
+    descricao:
+      "Controle documental dos laudos: revisões, responsável técnico, arquivo PDF e avaliações por GHE.",
+    rota: "/ltcat",
+    icon: FileText,
+    palavrasChave: [
+      "ltcat",
+      "laudo",
+      "revisão",
+      "vigência",
+      "avaliações",
+      "ghe",
+      "responsável técnico",
+    ],
+    passos: [
+      "Acesse Saúde Ocupacional > LTCAT e clique em Novo Documento (título, estabelecimento e setores avaliados).",
+      "Registre a revisão 1: datas, período avaliado, responsável técnico, registro profissional e o arquivo PDF do laudo (até 10 MB, em armazenamento privado).",
+      "Em Avaliações por GHE, escolha o GHE e importe os riscos físicos, químicos e biológicos do PGR. Eles chegam em branco para você transcrever e conferir com o laudo oficial.",
+      "Declare ausência de agente nocivo por grupo quando o laudo assim concluir e registre agentes do laudo que não estejam no PGR.",
+      "Para tornar a revisão vigente, use a validação de vigência informando quem validou e a data. A vigência nunca é calculada por data.",
+      "Revisão validada fica travada. Para alterar, registre uma nova revisão e copie as avaliações da anterior.",
+      "Atenção: o laudo deve ser elaborado por engenheiro de segurança do trabalho ou médico do trabalho. O sistema apenas organiza o controle documental.",
+    ],
+  },
+  {
+    id: "ppp",
+    titulo: "PPP: apoio à conferência",
+    descricao:
+      "Organize identificação, histórico profissional e condições ambientais para conferir o PPP.",
+    rota: "/ppp",
+    icon: ClipboardList,
+    palavrasChave: [
+      "ppp",
+      "perfil profissiográfico",
+      "histórico profissional",
+      "condições ambientais",
+      "exposição",
+      "sugestões",
+      "pendências",
+    ],
+    passos: [
+      "Acesse Saúde Ocupacional > PPP e abra o trabalhador desejado.",
+      "Na aba Identificação, informe CPF, NIT e data de nascimento (somente números). Os dados aparecem parcialmente ocultos.",
+      "Na aba Histórico profissional, registre os períodos com setor, função, CBO, atividades e o GHE de cada período.",
+      "Na aba Condições ambientais, confira as sugestões calculadas a partir do GHE, do LTCAT e do PGR e use Confirmar e registrar nas que estiverem corretas. Também é possível registrar condições manualmente, sempre com fonte.",
+      "Na aba Conferência, acompanhe as pendências e gere o relatório de apoio em PDF.",
+      "Atenção: o SafeKitchen não emite o PPP oficial, que é eletrônico e vem do eSocial. O relatório é um apoio à conferência técnica.",
     ],
   },
   {
@@ -231,7 +369,7 @@ const perguntasFrequentes = [
   {
     pergunta: "Como gerar o relatório em PDF?",
     resposta:
-      "No Dashboard, utilize a opção de gerar relatório. O documento reúne informações dos módulos disponíveis para apoiar o acompanhamento da gestão de SST.",
+      "No Dashboard, utilize a opção de gerar relatório. O documento reúne informações dos módulos disponíveis, incluindo uma página de Saúde Ocupacional sem nomes de funcionários. No PPP, há ainda um relatório de apoio individual, gerado na aba Conferência.",
   },
   {
     pergunta: "Como é calculada a classificação de um risco?",
@@ -241,7 +379,57 @@ const perguntasFrequentes = [
   {
     pergunta: "Os dados de usuários diferentes ficam separados?",
     resposta:
-      "Sim. Os registros do sistema são associados ao usuário autenticado e as políticas de segurança do banco restringem o acesso aos dados pertencentes à própria conta.",
+      "Sim. Os registros do sistema são associados ao usuário autenticado e as políticas de segurança do banco restringem o acesso aos dados pertencentes à própria conta, incluindo os arquivos de laudos.",
+  },
+  {
+    pergunta: "O SafeKitchen substitui o PGR, o LTCAT ou o PPP oficiais?",
+    resposta:
+      "Não. O sistema organiza as informações, aponta pendências e apoia a conferência, mas os documentos oficiais são elaborados por profissionais habilitados. O PPP oficial é emitido em meio eletrônico pelo eSocial, e o SafeKitchen não emite nem transmite esse documento.",
+  },
+  {
+    pergunta: "O que é um GHE?",
+    resposta:
+      "É um Grupo Homogêneo de Exposição: um conjunto de trabalhadores com condições de exposição ocupacional semelhantes. No SafeKitchen, ele liga os riscos do PGR, as avaliações do LTCAT e o histórico de cada trabalhador no PPP, sem repetir cadastros.",
+  },
+  {
+    pergunta: "O sistema decide em qual GHE o trabalhador está?",
+    resposta:
+      "Não. Você registra o GHE em cada período do histórico profissional, no PPP ou no detalhe do GHE. O sistema não faz nenhum vínculo por semelhança de texto.",
+  },
+  {
+    pergunta: "Por que um risco do PGR não aparece no LTCAT?",
+    resposta:
+      "O risco precisa estar vinculado ao GHE escolhido. Além disso, só riscos físicos, químicos e biológicos são importados, por serem os agentes avaliados para fins previdenciários. Riscos ergonômicos e de acidente aparecem apenas como informativo.",
+  },
+  {
+    pergunta: "Por que não consigo excluir um funcionário ou um GHE?",
+    resposta:
+      "Quando há registros vinculados (afastamentos, histórico profissional, riscos ou avaliações), a exclusão é recusada para preservar o histórico. Altere a situação do funcionário para Desligado ou a do GHE para Arquivado.",
+  },
+  {
+    pergunta: "A previsão de retorno encerra o afastamento sozinha?",
+    resposta:
+      "Não. A previsão é apenas uma estimativa. O encerramento exige que você altere a situação para Encerrado e informe a data efetiva de retorno.",
+  },
+  {
+    pergunta: "Como corrijo um LTCAT que já foi validado como vigente?",
+    resposta:
+      "Revisões validadas ficam travadas, inclusive as avaliações por GHE. Registre uma nova revisão, copie as avaliações da anterior, faça os ajustes e valide a nova vigência. A revisão anterior permanece no histórico.",
+  },
+  {
+    pergunta: "Os arquivos dos laudos ficam públicos?",
+    resposta:
+      "Não. Os PDFs ficam em armazenamento privado, separados por usuário, e são abertos por um link temporário de 60 segundos.",
+  },
+  {
+    pergunta: "O que significa origem apenas PGR nas sugestões do PPP?",
+    resposta:
+      "Significa que a sugestão veio somente do inventário de riscos, sem avaliação no LTCAT. O PGR, por si só, não comprova exposição previdenciária, então o dado precisa ser confirmado em laudo técnico antes de ser utilizado.",
+  },
+  {
+    pergunta: "Um acidente antigo aparece no relatório do PPP?",
+    resposta:
+      "Somente se estiver vinculado a um funcionário cadastrado. Acidentes registrados apenas com o nome em texto não são considerados. Edite a ocorrência e escolha o funcionário cadastrado.",
   },
 ];
 
@@ -306,7 +494,7 @@ export default function Suporte() {
                   event.target.value
                 )
               }
-              placeholder="Pesquisar PGR, EPI, auditoria, relatório..."
+              placeholder="Pesquisar PGR, GHE, LTCAT, PPP, afastamentos, relatório..."
               aria-label="Pesquisar na Central de Ajuda"
             />
           </div>
@@ -573,6 +761,26 @@ export default function Suporte() {
               </details>
             )
           )}
+        </div>
+      </section>
+
+      <section className="suporte-tip">
+        <div className="suporte-tip-icon">
+          <ShieldCheck size={21} />
+        </div>
+
+        <div>
+          <strong>
+            Importante sobre os documentos oficiais
+          </strong>
+          <p>
+            O SafeKitchen organiza informações, aponta
+            pendências e apoia a conferência. Ele não
+            substitui o PGR, o LTCAT nem o PPP oficiais,
+            que são elaborados e assinados por profissionais
+            habilitados, nem emite ou transmite o PPP
+            eletrônico do eSocial.
+          </p>
         </div>
       </section>
 
